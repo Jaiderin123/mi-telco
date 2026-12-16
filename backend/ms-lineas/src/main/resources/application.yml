@@ -15,6 +15,16 @@ spring:
     basename: messages
     fallback-to-system-locale: false
 
+app:
+  lineas:
+    retraso-maximo: ${LINEAS_RETRASO_MAXIMO:4s}
+    tasa-fallo: ${LINEAS_TASA_FALLO:0.0}
+  errores:
+    base-uri: https://mitelco.dev/errores/
+  api:
+    titulo: "MiTelco · ms-lineas"
+    version: 0.1.0
+
 management:
   endpoints:
     web:
@@ -22,5 +32,7 @@ management:
         include: health,info,metrics
 
 logging:
+  pattern:
+    correlation: "[%X{correlationId:-}] "
   level:
     com.mitelco: ${LOG_LEVEL_APP:INFO}
