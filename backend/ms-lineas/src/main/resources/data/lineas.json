@@ -1,0 +1,38 @@
+[
+  {
+    "clienteId": "1",
+    "numero": "987654321",
+    "tipo": "POSTPAGO",
+    "plan": "Postpago Ilimitado 69.90",
+    "datosUsadosGB": 18.5,
+    "datosTotalesGB": 40.0,
+    "minutosUsados": 320
+  },
+  {
+    "clienteId": "1",
+    "numero": "912345678",
+    "tipo": "PREPAGO",
+    "plan": "Prepago Recarga 10",
+    "datosUsadosGB": 2.1,
+    "datosTotalesGB": 3.0,
+    "minutosUsados": 45
+  },
+  {
+    "clienteId": "2",
+    "numero": "945612378",
+    "tipo": "POSTPAGO",
+    "plan": "Postpago Plus 49.90",
+    "datosUsadosGB": 9.5,
+    "datosTotalesGB": 10.0,
+    "minutosUsados": 120
+  },
+  {
+    "clienteId": "4",
+    "numero": "956781234",
+    "tipo": "POSTPAGO",
+    "plan": "Plan Solo Voz 19.90",
+    "datosUsadosGB": 0.0,
+    "datosTotalesGB": 0.0,
+    "minutosUsados": 410
+  }
+]
