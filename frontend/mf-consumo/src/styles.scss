@@ -1,1 +1,11 @@
-/* You can add global styles to this file, and also import other style files */
+// Solo modo standalone (puerto 4201): dentro del shell estos estilos globales no se cargan (spec §12.2 F2).
+// Los tokens se aplican en el body únicamente para dar fondo y fuente a la página suelta.
+@use 'styles/tokens' as t;
+
+body {
+  @include t.mt-tokens;
+  margin: 0;
+  background: var(--mt-fondo);
+  color: var(--mt-tinta);
+  font-family: var(--mt-fuente);
+}
