@@ -1,0 +1,21 @@
+<div
+  class="medidor"
+  [class.cargando]="cargando()"
+  [attr.data-nivel]="nivel()"
+  [attr.role]="cargando() ? null : 'progressbar'"
+  [attr.aria-hidden]="cargando() ? 'true' : null"
+  [attr.aria-valuemin]="cargando() ? null : 0"
+  [attr.aria-valuemax]="cargando() ? null : 100"
+  [attr.aria-valuenow]="cargando() ? null : valorAccesible()"
+  [attr.aria-valuetext]="cargando() ? null : textoAccesible()"
+>
+  @for (i of indices; track i) {
+    <span
+      class="segmento"
+      [class.lleno]="i < llenos()"
+      [class.ultimo]="i === llenos() - 1"
+      [style.--i]="i"
+      aria-hidden="true"
+    ></span>
+  }
+</div>

@@ -1,0 +1,44 @@
+:host {
+  display: block;
+}
+
+.mensaje {
+  --color-franja: var(--mt-critico);
+  --color-fondo: var(--mt-critico-fondo);
+  --color-texto: var(--mt-critico-texto);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--mt-esp-3);
+  padding: var(--mt-esp-4);
+  border-left: 4px solid var(--color-franja);
+  border-radius: 0 var(--mt-radio-control) var(--mt-radio-control) 0;
+  background: var(--color-fondo);
+  color: var(--color-texto);
+
+  &[data-tipo='advertencia'] {
+    --color-franja: var(--mt-advertencia);
+    --color-fondo: var(--mt-advertencia-fondo);
+    --color-texto: var(--mt-advertencia-texto);
+  }
+}
+
+.glifo {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 0.2em;
+}
+
+.cuerpo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--mt-esp-3);
+}
+
+.texto {
+  margin: 0;
+  font-size: var(--mt-texto-m);
+  font-weight: 400;
+  line-height: var(--mt-texto-m-alto);
+}

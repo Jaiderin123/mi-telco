@@ -1,0 +1,29 @@
+<div
+  class="mensaje"
+  [attr.data-tipo]="tipo()"
+  [attr.role]="tipo() === 'advertencia' ? 'status' : 'alert'"
+>
+  @if (tipo() === 'advertencia') {
+    <svg class="glifo" viewBox="0 0 16 16" aria-hidden="true">
+      <rect x="1" y="10" width="3" height="5" rx="0.5" fill="currentColor" />
+      <rect x="6" y="6" width="3" height="9" rx="0.5" fill="currentColor" />
+      <rect x="11" y="2" width="3" height="13" rx="0.5" fill="currentColor" />
+      <path d="M1 15 15 1" stroke="var(--mt-advertencia-fondo)" stroke-width="4" />
+      <path d="M1 15 15 1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+    </svg>
+  } @else {
+    <svg class="glifo" viewBox="0 0 16 16" aria-hidden="true">
+      <circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.6" />
+      <path d="M8 4.2v4.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+      <circle cx="8" cy="11.4" r="1" fill="currentColor" />
+    </svg>
+  }
+  <div class="cuerpo">
+    @if (comoTitulo()) {
+      <h1 class="texto">{{ mensaje() }}</h1>
+    } @else {
+      <p class="texto">{{ mensaje() }}</p>
+    }
+    <ng-content />
+  </div>
+</div>
