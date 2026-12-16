@@ -1,0 +1,26 @@
+.saltar {
+  position: absolute;
+  top: var(--mt-esp-2);
+  left: var(--mt-esp-2);
+  padding: var(--mt-esp-2) var(--mt-esp-4);
+  border-radius: var(--mt-radio-control);
+  background: var(--mt-superficie);
+  color: var(--mt-primario);
+  font-weight: 600;
+  transform: translateY(-200%);
+
+  &:focus-visible {
+    transform: none;
+  }
+}
+
+.contenido {
+  display: block;
+  max-width: var(--mt-ancho-contenido);
+  margin: 0 auto;
+  padding: var(--mt-esp-6) var(--mt-esp-4) var(--mt-esp-7);
+
+  &:focus {
+    outline: none;
+  }
+}
