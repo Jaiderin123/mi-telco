@@ -1,0 +1,5 @@
+# Perfil de pruebas: sin retraso ni fallos aleatorios (nunca crear src/test/resources/application.yml)
+app:
+  lineas:
+    retraso-maximo: 0s
+    tasa-fallo: 0.0
