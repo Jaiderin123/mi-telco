@@ -5,7 +5,7 @@ Portal de autogestión de clientes de una telco con **microfrontends (Native Fed
 
 📚 Toda la documentación está en [`docs/`](docs/README.md).
 
-> Estado: documentación y spike de versiones listos; implementación en curso (ver [plan de trabajo](docs/09-plan-de-trabajo.md)).
+> Estado: versión 0.1.0 (ver [historial de cambios](CHANGELOG.md)). Plan de trabajo en [docs/09](docs/09-plan-de-trabajo.md).
 
 ## Ejecutar el entorno completo (Docker)
 
