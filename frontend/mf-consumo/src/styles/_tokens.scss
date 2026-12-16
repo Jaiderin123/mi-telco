@@ -1,0 +1,50 @@
+// Tokens de diseño de MiTelco (docs/13-guia-visual.md §2). Los valores son idénticos en el shell y en mf-consumo.
+// Se aplican con `@include mt-tokens` en el :host de la página (nunca en :root), según la guía §7.
+@mixin mt-tokens {
+  // Color
+  --mt-fondo: #f5f7fa;
+  --mt-superficie: #ffffff;
+  --mt-tinta: #1f2933;
+  --mt-tinta-suave: #52606d;
+  --mt-linea: #d9e2ec;
+  --mt-medidor-vacio: #e4e9ef;
+  --mt-primario: #00857c;
+  --mt-primario-hover: #006b63;
+  --mt-advertencia: #f2a900;
+  --mt-advertencia-medidor: #b07c00;
+  --mt-advertencia-fondo: #fff4d6;
+  --mt-advertencia-texto: #7a5200;
+  --mt-critico: #d64545;
+  --mt-critico-fondo: #fde8e8;
+  --mt-critico-texto: #a32a2a;
+  --mt-foco: #00857c;
+
+  // Tipografía
+  --mt-fuente: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+  --mt-texto-xs: 0.8125rem;
+  --mt-texto-xs-alto: 1.4;
+  --mt-texto-s: 0.875rem;
+  --mt-texto-s-alto: 1.45;
+  --mt-texto-m: 1rem;
+  --mt-texto-m-alto: 1.5;
+  --mt-texto-l: 1.25rem;
+  --mt-texto-l-alto: 1.35;
+  --mt-texto-xl: 1.5625rem;
+  --mt-texto-xl-alto: 1.25;
+  --mt-texto-cifra: 2rem;
+  --mt-texto-cifra-alto: 1;
+
+  // Espaciado, forma y movimiento
+  --mt-esp-1: 4px;
+  --mt-esp-2: 8px;
+  --mt-esp-3: 12px;
+  --mt-esp-4: 16px;
+  --mt-esp-5: 24px;
+  --mt-esp-6: 32px;
+  --mt-esp-7: 48px;
+  --mt-radio-control: 6px;
+  --mt-radio-panel: 10px;
+  --mt-borde: 1px solid var(--mt-linea);
+  --mt-ancho-contenido: 960px;
+  --mt-duracion: 600ms;
+}

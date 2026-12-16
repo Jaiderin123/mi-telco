@@ -1,0 +1,32 @@
+<svg class="glifo" viewBox="0 0 16 16" width="16" height="16" fill="none" aria-hidden="true">
+  @switch (tono()) {
+    @case ('advertencia') {
+      <path
+        d="M2 13V10M6 13V7M10 13V4"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+      />
+      <path d="M2 2L14 14" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
+    }
+    @case ('critico') {
+      <circle cx="8" cy="8" r="7" stroke="currentColor" stroke-width="1.75" />
+      <path d="M8 4.5V8.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
+      <circle cx="8" cy="11.25" r="1" fill="currentColor" />
+    }
+    @default {
+      <circle cx="8" cy="8" r="7" stroke="currentColor" stroke-width="1.75" />
+      <path d="M8 7.5V11.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
+      <circle cx="8" cy="4.75" r="1" fill="currentColor" />
+    }
+  }
+</svg>
+<div class="cuerpo">
+  <h1 class="titulo">{{ titulo() }}</h1>
+  @if (detalle(); as texto) {
+    <p class="detalle">{{ texto }}</p>
+  }
+  @if (textoAccion(); as texto) {
+    <button type="button" class="boton" (click)="accion.emit()">{{ texto }}</button>
+  }
+</div>

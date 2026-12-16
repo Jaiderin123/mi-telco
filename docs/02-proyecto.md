@@ -3,6 +3,9 @@
 Portal pequeño donde un cliente de telefonía móvil ve **sus datos** y **su consumo** (datos y minutos) por línea,
 típico de los portales de autogestión de operadores móviles.
 
+> 📌 Este documento es la **visión general**. Los contratos exactos, datos semilla, textos de UI y reglas detalladas
+> están en la **[especificación (12)](12-especificacion.md)**, que manda ante cualquier diferencia.
+
 ## Alcance
 
 ### MVP (obligatorio)
@@ -37,7 +40,7 @@ Criterio de aceptación clave (la "respuesta degradada"): **si `ms-lineas` tarda
 ### `ms-clientes` — `GET /clientes/{id}`
 
 ```json
-{ "id": "1", "nombre": "Ana Quispe", "documento": "45879632", "email": "ana.quispe@mail.com" }
+{ "id": "1", "nombre": "Ana Quispe", "documento": "45879632", "email": "ana.quispe@mitelco.dev" }
 ```
 
 - `404` → `ProblemDetail` si no existe.
@@ -46,8 +49,8 @@ Criterio de aceptación clave (la "respuesta degradada"): **si `ms-lineas` tarda
 
 ```json
 [
-  { "numero": "987654321", "plan": "Ilimitado 69.90", "datosUsadosGB": 18.5, "datosTotalesGB": 40.0, "minutosUsados": 320 },
-  { "numero": "912345678", "plan": "Prepago Recarga",  "datosUsadosGB": 2.1,  "datosTotalesGB": 3.0,  "minutosUsados": 45 }
+  { "numero": "987654321", "tipo": "POSTPAGO", "plan": "Postpago Ilimitado 69.90", "datosUsadosGB": 18.5, "datosTotalesGB": 40.0, "minutosUsados": 320 },
+  { "numero": "912345678", "tipo": "PREPAGO", "plan": "Prepago Recarga 10", "datosUsadosGB": 2.1, "datosTotalesGB": 3.0, "minutosUsados": 45 }
 ]
 ```
 
@@ -61,12 +64,12 @@ Respuesta **pensada para la pantalla** (no es un "proxy" de los microservicios):
 **Caso normal**
 ```json
 {
-  "cliente": { "id": "1", "nombre": "Ana Quispe", "documento": "45879632" },
+  "cliente": { "id": "1", "nombre": "Ana Quispe", "documentoEnmascarado": "****9632" },
   "consumoDisponible": true,
   "mensaje": null,
   "lineas": [
-    { "numero": "987654321", "plan": "Ilimitado 69.90", "datosUsadosGB": 18.5, "datosTotalesGB": 40.0,
-      "porcentajeDatosUsados": 46.3, "minutosUsados": 320 }
+    { "numero": "987654321", "tipo": "POSTPAGO", "plan": "Postpago Ilimitado 69.90", "datosUsadosGB": 18.5,
+      "datosTotalesGB": 40.0, "porcentajeDatosUsados": 46.3, "minutosUsados": 320 }
   ]
 }
 ```
@@ -74,7 +77,7 @@ Respuesta **pensada para la pantalla** (no es un "proxy" de los microservicios):
 **Caso degradado** (ms-lineas lento / caído / circuito abierto)
 ```json
 {
-  "cliente": { "id": "1", "nombre": "Ana Quispe", "documento": "45879632" },
+  "cliente": { "id": "1", "nombre": "Ana Quispe", "documentoEnmascarado": "****9632" },
   "consumoDisponible": false,
   "mensaje": "Tu consumo no está disponible en este momento. Inténtalo en unos minutos.",
   "lineas": []
@@ -90,11 +93,8 @@ Respuesta **pensada para la pantalla** (no es un "proxy" de los microservicios):
 
 ## Datos en memoria (semilla)
 
-| id | nombre | documento | líneas |
-|---|---|---|---|
-| 1 | Ana Quispe | 45879632 | 2 líneas (postpago + prepago) |
-| 2 | Luis Mamani | 70123456 | 1 línea al 95 % de datos (para probar barra "casi llena") |
-| 3 | Rosa Huamán | 10293847 | sin líneas (`[]`) |
+4 clientes (uno sin líneas, uno con una línea al 95 %, uno con un plan solo de voz) y el id `99` para probar el 404.
+Tabla completa con el porcentaje esperado de cada línea en [12 §4](12-especificacion.md#4-datos-semilla-idénticos-en-todos-los-servicios).
 
 ## Reglas de negocio (viven en el dominio)
 

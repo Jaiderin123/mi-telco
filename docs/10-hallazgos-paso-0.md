@@ -154,6 +154,15 @@ Con eso: sin avisos, 3 pruebas en verde en < 1 s.
 
 ---
 
+## Hallazgos al crear el esqueleto real (ola 0)
+
+| Hallazgo | Solución aplicada |
+|---|---|
+| El plugin de Contract **falla si no hay contratos** (`copyContracts`: *make sure that the contracts were defined*) | `failOnNoContracts = false` **temporal** en `ms-clientes`, marcado para quitarse al agregar los contratos |
+| `ng generate environments` pone los `fileReplacements` en el target `build`, que con Native Federation es solo un **envoltorio**: el reemplazo **no se aplicaba** | Movidos al target `esbuild` (configuración `development`). Verificado: el bundle de desarrollo usa `environment.development.ts` y el de producción `environment.ts` |
+| `ng test` con el builder de federación (ya visto en el spike) | `test.options.buildTarget = <app>:esbuild:development` en ambas apps: 0 avisos |
+| Con el perfil `docker`, `logging.structured.format.console: ecs` | Verificado: los logs salen en JSON ECS |
+
 ## Actualización: estado de Spring Cloud Contract
 
 Investigado después del spike: el README del repositorio archivado y el blog de Spring (2026-07-06) confirman que

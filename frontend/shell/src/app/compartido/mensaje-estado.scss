@@ -1,0 +1,69 @@
+:host {
+  --franja: var(--mt-primario);
+  --fondo: var(--mt-superficie);
+  --texto: var(--mt-tinta);
+
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--mt-esp-3);
+  align-items: start;
+  padding: var(--mt-esp-4) var(--mt-esp-5);
+  border: var(--mt-borde);
+  border-left: 4px solid var(--franja);
+  border-radius: var(--mt-radio-control);
+  background: var(--fondo);
+  color: var(--texto);
+}
+
+:host([data-tono='advertencia']) {
+  --franja: var(--mt-advertencia);
+  --fondo: var(--mt-advertencia-fondo);
+  --texto: var(--mt-advertencia-texto);
+}
+
+:host([data-tono='critico']) {
+  --franja: var(--mt-critico);
+  --fondo: var(--mt-critico-fondo);
+  --texto: var(--mt-critico-texto);
+}
+
+.glifo {
+  margin-top: var(--mt-esp-1);
+  flex: none;
+}
+
+.cuerpo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--mt-esp-2);
+  max-width: 70ch;
+}
+
+.titulo {
+  font-size: var(--mt-texto-l);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.detalle {
+  font-size: var(--mt-texto-m);
+  line-height: 1.5;
+}
+
+.boton {
+  min-height: 40px;
+  margin-top: var(--mt-esp-2);
+  padding: 0 var(--mt-esp-5);
+  border: 0;
+  border-radius: var(--mt-radio-control);
+  background: var(--mt-primario);
+  color: var(--mt-superficie);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--mt-primario-hover);
+  }
+}

@@ -1,0 +1,24 @@
+# Despliegue con imágenes ya construidas (staging y producción). Se usa junto al compose base:
+#   VERSION=v0.1.0 docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --no-build --wait
+# No se recompila nada: se despliega exactamente la imagen publicada y probada (docs/08 §2b).
+# REGISTRY y VERSION salen del entorno; VERSION es obligatoria.
+
+x-imagen: &imagen
+  pull_policy: always
+
+services:
+  ms-clientes:
+    <<: *imagen
+    image: ${REGISTRY:-ghcr.io/jaiderin123}/mi-telco-ms-clientes:${VERSION:?definir VERSION}
+  ms-lineas:
+    <<: *imagen
+    image: ${REGISTRY:-ghcr.io/jaiderin123}/mi-telco-ms-lineas:${VERSION:?definir VERSION}
+  bff-consumo:
+    <<: *imagen
+    image: ${REGISTRY:-ghcr.io/jaiderin123}/mi-telco-bff-consumo:${VERSION:?definir VERSION}
+  mf-consumo:
+    <<: *imagen
+    image: ${REGISTRY:-ghcr.io/jaiderin123}/mi-telco-mf-consumo:${VERSION:?definir VERSION}
+  shell:
+    <<: *imagen
+    image: ${REGISTRY:-ghcr.io/jaiderin123}/mi-telco-shell:${VERSION:?definir VERSION}

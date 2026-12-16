@@ -1,6 +1,9 @@
-# Configuración local del IDE (no se versiona)
+# Configuración local del IDE y herramientas (no se versiona)
 .claude/
 CLAUDE.md
+AGENTS.md
+.ai/
+.opencode/
 .idea/
 .vscode/
 *.iml
@@ -21,6 +24,7 @@ coverage/
 # Secretos
 .env
 .env.*
+!.env.example
 
 # Notas locales
 docs/privado/

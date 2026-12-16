@@ -1,0 +1,20 @@
+# Versiones centralizadas del backend (verificadas en docs/10-hallazgos-paso-0.md)
+[versions]
+spring-boot = "4.2.0"
+spring-dependency-management = "1.1.7"
+spring-cloud = "2026.0.0"
+spring-cloud-contract = "5.0.3"
+# Spring Cloud 2026.0.0 sube test-support a 5.1.0 (Maven Resolver 2.x) y rompe Stub Runner 5.0.3
+spring-cloud-test-support = "5.0.2"
+springdoc = "3.3.0"
+
+[libraries]
+spring-cloud-bom = { module = "org.springframework.cloud:spring-cloud-dependencies", version.ref = "spring-cloud" }
+spring-cloud-contract-bom = { module = "org.springframework.cloud:spring-cloud-contract-dependencies", version.ref = "spring-cloud-contract" }
+spring-cloud-test-support = { module = "org.springframework.cloud:spring-cloud-test-support", version.ref = "spring-cloud-test-support" }
+springdoc-webmvc-ui = { module = "org.springdoc:springdoc-openapi-starter-webmvc-ui", version.ref = "springdoc" }
+
+[plugins]
+spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
+spring-dependency-management = { id = "io.spring.dependency-management", version.ref = "spring-dependency-management" }
+spring-cloud-contract = { id = "org.springframework.cloud.contract", version.ref = "spring-cloud-contract" }

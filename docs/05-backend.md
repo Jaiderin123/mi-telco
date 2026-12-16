@@ -32,7 +32,13 @@ rm -rf */gradlew */gradlew.bat */gradle */settings.gradle.kts
 printf 'rootProject.name = "backend"\ninclude("ms-clientes", "ms-lineas", "bff-consumo")\n' > settings.gradle.kts
 ```
 
-`build.gradle.kts` que genera Initializr (verificado, base de los 3 servicios):
+> ✅ Implementado en el repo. Las **versiones están centralizadas** en un *version catalog*: `backend/gradle/libs.versions.toml`
+> (Boot, Spring Cloud, Contract, springdoc y el fijado de `spring-cloud-test-support`). Los `build.gradle.kts` usan
+> `alias(libs.plugins.spring.boot)` y `libs.springdoc.webmvc.ui`; para cambiar una versión se toca **un solo archivo**.
+> Además: `gradle.properties` activa build paralelo y caché, y `application.yml` + `application-docker.yml` (logs ECS)
+> son la base común de los 3 servicios.
+
+`build.gradle.kts` que genera Initializr (referencia; en el repo las versiones vienen del catálogo):
 
 ```kotlin
 plugins {
@@ -117,33 +123,55 @@ class ClienteController {
 }
 ```
 
-**Retraso simulado en `ms-lineas`** (infraestructura, no dominio):
+**Simulación del sistema legado en `ms-lineas`** (infraestructura, no dominio; spec §5.2 y §11.1):
 
 ```java
-long delay = ThreadLocalRandom.current().nextLong(0, 4001);   // 0–4000 ms
-Thread.sleep(delay);   // con virtual threads, dormir no bloquea un hilo de plataforma
+// infrastructure/config/SimulacionLineasProperties.java
+@Validated
+@ConfigurationProperties(prefix = "app.lineas")
+public record SimulacionLineasProperties(@NotNull Duration retrasoMaximo,
+                                         @DecimalMin("0.0") @DecimalMax("1.0") double tasaFallo) {}
+
+// infrastructure/adapter/in/web/SimulacionLegadoFilter.java (fragmento)
+long retrasoMs = aleatorio.nextLong(props.retrasoMaximo().toMillis() + 1); // RandomGenerator inyectado → pruebas deterministas
+Thread.sleep(retrasoMs);           // con virtual threads, dormir no bloquea un hilo de plataforma
+if (aleatorio.nextDouble() < props.tasaFallo()) { /* responder 500 error-interno (ProblemDetail) */ }
 ```
 
-Hazlo configurable (`app.delay.max-ms=4000`) para poder ponerlo en `0` en pruebas.
+```yaml
+app:
+  lineas:
+    retraso-maximo: ${LINEAS_RETRASO_MAXIMO:4s}
+    tasa-fallo: ${LINEAS_TASA_FALLO:0.0}
+```
 
 ## 4. Manejo global de errores con `ProblemDetail` (RFC 9457)
 
 ```java
+// Ilustrativo: textos desde messages.properties, tipos desde un enum, base URI desde configuración (spec §11.2)
 @RestControllerAdvice
 class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
+    private final ProblemDetailFactory problemas;   // arma type + title + detail (MessageSource) + instance
+
     @ExceptionHandler(ClienteNoEncontradoException.class)
-    ProblemDetail noEncontrado(ClienteNoEncontradoException ex) {
-        var pd = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
-        pd.setTitle("Cliente no encontrado");
-        pd.setType(URI.create("https://mitelco.dev/errores/cliente-no-encontrado"));
-        return pd;
+    ProblemDetail noEncontrado(ClienteNoEncontradoException ex, HttpServletRequest request) {
+        return problemas.crear(TipoError.CLIENTE_NO_ENCONTRADO, request, ex.clienteId());
     }
 
-    @ExceptionHandler(ServicioNoDisponibleException.class)   // solo en el BFF
-    ProblemDetail noDisponible(ServicioNoDisponibleException ex) {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
+    // Trampa B5 (spec §12.1): @Pattern en @PathVariable lanza HandlerMethodValidationException
+    @Override
+    protected ResponseEntity<Object> handleHandlerMethodValidationException(
+            HandlerMethodValidationException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        // mapear a TipoError.PARAMETRO_INVALIDO con el valor rechazado
     }
+}
+
+// TipoError.java
+public enum TipoError {
+    PARAMETRO_INVALIDO(400, "parametro-invalido"), CLIENTE_NO_ENCONTRADO(404, "cliente-no-encontrado"),
+    SERVICIO_NO_DISPONIBLE(503, "servicio-no-disponible"), ERROR_INTERNO(500, "error-interno");
+    // slug → type = app.errores.base-uri + slug ; claves error.<slug>.titulo / error.<slug>.detalle
 }
 ```
 
@@ -164,12 +192,17 @@ Respuesta (`Content-Type: application/problem+json`):
 ## 5. BFF: `RestClient` con timeouts
 
 ```java
+// infrastructure/config/ServiciosRemotosProperties.java — configuración tipada (nada de @Value disperso)
+@Validated
+@ConfigurationProperties(prefix = "app.servicios")
+public record ServiciosRemotosProperties(@NotNull URI msClientesUrl, @NotNull URI msLineasUrl, @NotNull Duration timeout) {}
+
 // infrastructure/config/RestClientConfig.java
 @Bean
-RestClient lineasRestClient(RestClient.Builder builder, @Value("${app.ms-lineas.url}") String url) {
+RestClient lineasRestClient(RestClient.Builder builder, ServiciosRemotosProperties props) {
     var factory = new JdkClientHttpRequestFactory();
-    factory.setReadTimeout(Duration.ofSeconds(2));           // defensa a nivel HTTP
-    return builder.baseUrl(url).requestFactory(factory).build();
+    factory.setReadTimeout(props.timeout());                 // defensa a nivel HTTP (HTTP_TIMEOUT)
+    return builder.clone().baseUrl(props.msLineasUrl().toString()).requestFactory(factory).build();
 }
 ```
 
@@ -207,7 +240,7 @@ resilience4j:
   timelimiter:
     instances:
       lineas:
-        timeout-duration: 2s          # requisito: timeout de 2 s
+        timeout-duration: ${LINEAS_TIMEOUT:2s}   # requisito: timeout de 2 s
         cancel-running-future: true
   circuitbreaker:
     instances:
@@ -220,7 +253,8 @@ resilience4j:
         slow-call-rate-threshold: 50           # ≥50 % lentas → OPEN
         wait-duration-in-open-state: 10s       # luego pasa a HALF_OPEN
         permitted-number-of-calls-in-half-open-state: 3
-        register-health-indicator: true        # visible en /actuator/health
+        register-health-indicator: true        # visible en /actuator/health…
+        allow-health-indicator-to-fail: false  # …sin poner el BFF en DOWN cuando el circuito está abierto
 ```
 
 **Qué hace cada pieza:**
@@ -256,17 +290,26 @@ implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.3.0")
 
 ## 8. Configuración (`application.yml` del BFF)
 
+> 📌 Reglas obligatorias de configuración, mensajes (`messages.properties`), datos semilla en JSON y logs: ver
+> [12 §11](12-especificacion.md#11-configuración-mensajes-y-buenas-prácticas-obligatorio). El ejemplo de abajo es ilustrativo.
+
 ```yaml
-server.port: 8081
+server.port: ${SERVER_PORT:8081}
 spring:
   application.name: bff-consumo
   threads.virtual.enabled: true
   mvc.problemdetails.enabled: true
+  messages.basename: messages
 app:
-  ms-clientes.url: ${MS_CLIENTES_URL:http://localhost:9001}
-  ms-lineas.url:   ${MS_LINEAS_URL:http://localhost:9002}
-  cors.allowed-origins: http://localhost:4200,http://localhost:4201
-management.endpoints.web.exposure.include: health,info,metrics,circuitbreakers
+  servicios:
+    ms-clientes-url: ${MS_CLIENTES_URL:http://localhost:9001}
+    ms-lineas-url:   ${MS_LINEAS_URL:http://localhost:9002}
+    timeout:         ${HTTP_TIMEOUT:2s}
+  cors.origenes-permitidos: ${CORS_ORIGENES_PERMITIDOS:http://localhost:4200,http://localhost:4201}
+  errores.base-uri: https://mitelco.dev/errores/
+management:
+  endpoints.web.exposure.include: health,info,metrics,circuitbreakers
+  health.circuitbreakers.enabled: true          # trampa B7: viene en false por defecto
 ```
 
 Las URLs por variable de entorno permiten que en docker-compose apunten a `http://ms-lineas:9002`.

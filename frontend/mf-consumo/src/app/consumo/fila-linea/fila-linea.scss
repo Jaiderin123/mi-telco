@@ -1,0 +1,89 @@
+:host {
+  display: block;
+}
+
+.fila {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    'numero porcentaje'
+    'descripcion descripcion'
+    'medidor medidor'
+    'datos minutos';
+  column-gap: var(--mt-esp-4);
+  row-gap: var(--mt-esp-2);
+  align-items: baseline;
+}
+
+.numero {
+  grid-area: numero;
+  font-size: var(--mt-texto-l);
+  line-height: var(--mt-texto-l-alto);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.porcentaje {
+  grid-area: porcentaje;
+  font-size: var(--mt-texto-cifra);
+  line-height: var(--mt-texto-cifra-alto);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+
+  &[data-nivel='advertencia'] {
+    color: var(--mt-advertencia-texto);
+  }
+
+  &[data-nivel='critico'] {
+    color: var(--mt-critico-texto);
+  }
+}
+
+.descripcion {
+  grid-area: descripcion;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mt-esp-2);
+  margin: 0;
+  font-size: var(--mt-texto-s);
+  line-height: var(--mt-texto-s-alto);
+  color: var(--mt-tinta-suave);
+}
+
+.etiqueta {
+  padding: 0 var(--mt-esp-2);
+  border: var(--mt-borde);
+  border-radius: var(--mt-radio-control);
+  font-size: var(--mt-texto-xs);
+  line-height: var(--mt-texto-xs-alto);
+  font-weight: 600;
+}
+
+.medidor,
+.sin-datos {
+  grid-area: medidor;
+  align-self: center;
+}
+
+.sin-datos {
+  margin: 0;
+  font-size: var(--mt-texto-s);
+  line-height: var(--mt-texto-s-alto);
+  color: var(--mt-tinta-suave);
+}
+
+.detalle {
+  grid-area: datos;
+  font-size: var(--mt-texto-s);
+  line-height: var(--mt-texto-s-alto);
+  font-variant-numeric: tabular-nums;
+  color: var(--mt-tinta-suave);
+
+  &.minutos {
+    grid-area: minutos;
+    white-space: nowrap;
+  }
+}

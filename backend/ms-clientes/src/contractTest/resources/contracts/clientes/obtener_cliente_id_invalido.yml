@@ -1,0 +1,14 @@
+description: Devuelve 400 con ProblemDetail cuando el id no cumple el formato
+request:
+  method: GET
+  url: /clientes/abc
+response:
+  status: 400
+  headers:
+    Content-Type: application/problem+json
+  body:
+    type: "https://mitelco.dev/errores/parametro-invalido"
+    title: "Parámetro inválido"
+    status: 400
+    detail: "El id 'abc' no es válido: debe ser numérico"
+    instance: "/clientes/abc"

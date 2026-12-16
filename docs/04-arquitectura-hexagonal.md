@@ -87,7 +87,7 @@ com.mitelco.<servicio>/
 
 | Elemento | Clase |
 |---|---|
-| Modelo | `record Linea(String numero, String plan, double datosUsadosGB, double datosTotalesGB, int minutosUsados)` |
+| Modelo | `record Linea(String clienteId, String numero, TipoLinea tipo, String plan, double datosUsadosGB, double datosTotalesGB, int minutosUsados)` + `enum TipoLinea { POSTPAGO, PREPAGO }` |
 | Puerto entrada | `ListarLineasUseCase { List<Linea> listarPorCliente(String clienteId); }` |
 | Puerto salida | `LineaRepositoryPort` |
 | Adaptador salida | `InMemoryLineaRepository` |
@@ -98,15 +98,18 @@ com.mitelco.<servicio>/
 En el BFF el "dominio" es la **composición para la pantalla**.
 
 ```java
-// domain/model
-public record ConsumoCliente(ClienteResumen cliente, boolean consumoDisponible,
-                             String mensaje, List<LineaConsumo> lineas) {
+// domain/model — sin textos: el mensaje para el usuario lo resuelve el adaptador web con MessageSource (spec §11.2)
+public record ConsumoCliente(ClienteResumen cliente, boolean consumoDisponible, List<LineaConsumo> lineas) {
 
     public static ConsumoCliente completo(ClienteResumen c, List<LineaConsumo> l) { ... }
     public static ConsumoCliente degradado(ClienteResumen c) { ... }   // lineas = [], consumoDisponible = false
 }
 
-public record LineaConsumo(String numero, String plan, double datosUsadosGB,
+public record ClienteResumen(String id, String nombre, String documento) {
+    public String documentoEnmascarado() { ... }    // regla: "****" + últimos 4 dígitos
+}
+
+public record LineaConsumo(String numero, TipoLinea tipo, String plan, double datosUsadosGB,
                            double datosTotalesGB, int minutosUsados) {
     public double porcentajeDatosUsados() { ... }   // regla: redondeo 1 decimal, 0..100, sin dividir por 0
 }
@@ -139,6 +142,7 @@ public ConsumoCliente consultar(String clienteId) {
 | Decidir que "sin líneas → respuesta degradada" | **Servicio de aplicación** | Es una decisión de negocio/producto |
 | Calcular `%` de datos | **Dominio** | Regla pura, testeable con JUnit sin Spring |
 | Convertir a JSON / códigos HTTP | **Adaptador de entrada** + `@RestControllerAdvice` | Detalle del protocolo |
+| Texto `mensaje` del caso degradado | **Adaptador de entrada** (`MessageSource`, clave `consumo.no-disponible`) | Es presentación: el dominio solo sabe `consumoDisponible = false` |
 
 ## Pruebas por capa
 

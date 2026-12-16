@@ -1,0 +1,5 @@
+# Perfil para contenedores (docker-compose / CI): logs JSON (ECS) que incluyen el MDC (correlationId)
+logging:
+  structured:
+    format:
+      console: ecs

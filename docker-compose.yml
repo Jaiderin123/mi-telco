@@ -1,0 +1,88 @@
+# Entorno completo de MiTelco. Uso: docker compose up --build -d
+# La configuración sale de variables de entorno (ver .env.example); todas tienen valor por defecto.
+name: mi-telco
+
+x-backend: &backend
+  environment: &backend-env
+    SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-docker}
+    LOG_LEVEL_APP: ${LOG_LEVEL_APP:-INFO}
+
+services:
+  ms-clientes:
+    build:
+      context: ./backend
+      args: { SERVICE: ms-clientes }
+    <<: *backend
+    ports: ["9001:9001"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9001/actuator/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+
+  ms-lineas:
+    build:
+      context: ./backend
+      args: { SERVICE: ms-lineas }
+    environment:
+      <<: *backend-env
+      LINEAS_RETRASO_MAXIMO: ${LINEAS_RETRASO_MAXIMO:-4s}
+      LINEAS_TASA_FALLO: ${LINEAS_TASA_FALLO:-0.0}
+    ports: ["9002:9002"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9002/actuator/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+
+  bff-consumo:
+    build:
+      context: ./backend
+      args: { SERVICE: bff-consumo }
+    environment:
+      <<: *backend-env
+      MS_CLIENTES_URL: ${MS_CLIENTES_URL:-http://ms-clientes:9001}   # el nombre del servicio es el DNS interno de Docker
+      MS_LINEAS_URL: ${MS_LINEAS_URL:-http://ms-lineas:9002}
+      HTTP_TIMEOUT: ${HTTP_TIMEOUT:-2s}
+      LINEAS_TIMEOUT: ${LINEAS_TIMEOUT:-2s}
+      CORS_ORIGENES_PERMITIDOS: ${CORS_ORIGENES_PERMITIDOS:-http://localhost:4200,http://localhost:4201}
+    ports: ["8081:8081"]
+    depends_on:
+      ms-clientes: { condition: service_healthy }
+      ms-lineas: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8081/actuator/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+
+  mf-consumo:
+    build:
+      context: ./frontend
+      args:
+        APP: mf-consumo
+        BFF_CONSUMO_URL: ${BFF_CONSUMO_URL:-http://localhost:8081}
+    ports: ["4201:80"]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/remoteEntry.json"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  shell:
+    build:
+      context: ./frontend
+      args:
+        APP: shell
+        MF_CONSUMO_URL: ${MF_CONSUMO_URL:-http://localhost:4201}
+    ports: ["4200:80"]
+    depends_on:
+      mf-consumo: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/"]
+      interval: 5s
+      timeout: 3s
+      retries: 10

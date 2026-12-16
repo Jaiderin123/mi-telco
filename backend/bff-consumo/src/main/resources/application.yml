@@ -1,0 +1,65 @@
+# Configuración base de bff-consumo. Variables de entorno: docs/12-especificacion.md §11.1
+server:
+  port: ${SERVER_PORT:8081}
+
+spring:
+  application:
+    name: bff-consumo
+  threads:
+    virtual:
+      enabled: true
+  mvc:
+    problemdetails:
+      enabled: true
+  messages:
+    basename: messages
+    fallback-to-system-locale: false
+
+app:
+  servicios:
+    ms-clientes-url: ${MS_CLIENTES_URL:http://localhost:9001}
+    ms-lineas-url: ${MS_LINEAS_URL:http://localhost:9002}
+    timeout: ${HTTP_TIMEOUT:2s}
+  cors:
+    origenes-permitidos: ${CORS_ORIGENES_PERMITIDOS:http://localhost:4200,http://localhost:4201}
+  errores:
+    base-uri: https://mitelco.dev/errores/
+
+# Resiliencia hacia ms-lineas (spec §5.3). Sin reintentos: un servicio lento los multiplicaría.
+resilience4j:
+  timelimiter:
+    instances:
+      lineas:
+        timeout-duration: ${LINEAS_TIMEOUT:2s}
+        cancel-running-future: true
+  circuitbreaker:
+    instances:
+      lineas:
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        slow-call-duration-threshold: 2s
+        slow-call-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 3
+        register-health-indicator: true
+        allow-health-indicator-to-fail: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,circuitbreakers
+  endpoint:
+    health:
+      show-details: always
+  health:
+    circuitbreakers:
+      enabled: true
+
+logging:
+  pattern:
+    correlation: "[%X{correlationId:-}] "
+  level:
+    com.mitelco: ${LOG_LEVEL_APP:INFO}

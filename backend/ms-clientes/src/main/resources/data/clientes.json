@@ -1,0 +1,6 @@
+[
+  { "id": "1", "nombre": "Ana Quispe", "documento": "45879632", "email": "ana.quispe@mitelco.dev" },
+  { "id": "2", "nombre": "Luis Mamani", "documento": "70123456", "email": "luis.mamani@mitelco.dev" },
+  { "id": "3", "nombre": "Rosa Huamán", "documento": "10293847", "email": "rosa.huaman@mitelco.dev" },
+  { "id": "4", "nombre": "Carlos Rojas", "documento": "08765432", "email": "carlos.rojas@mitelco.dev" }
+]

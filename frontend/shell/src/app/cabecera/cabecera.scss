@@ -1,0 +1,81 @@
+.cabecera {
+  background: var(--mt-superficie);
+  border-bottom: var(--mt-borde);
+}
+
+.contenido {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas: 'marca nav selector';
+  align-items: stretch;
+  column-gap: var(--mt-esp-6);
+  max-width: var(--mt-ancho-contenido);
+  min-height: 60px;
+  margin: 0 auto;
+  padding: 0 var(--mt-esp-4);
+}
+
+.marca {
+  grid-area: marca;
+  align-self: center;
+  color: var(--mt-primario);
+  font-size: var(--mt-texto-l);
+  font-weight: 800;
+  line-height: 1.35;
+  text-decoration: none;
+}
+
+.nav {
+  grid-area: nav;
+  display: flex;
+  gap: var(--mt-esp-5);
+  overflow-x: auto;
+  // El subrayado activo queda pegado al borde inferior de la cabecera.
+  margin-bottom: -1px;
+}
+
+.enlace {
+  display: flex;
+  align-items: center;
+  border-bottom: 3px solid transparent;
+  color: var(--mt-tinta-suave);
+  font-size: var(--mt-texto-s);
+  font-weight: 600;
+  line-height: 1.45;
+  text-decoration: none;
+  white-space: nowrap;
+
+  &:hover {
+    color: var(--mt-tinta);
+  }
+
+  &.activo {
+    border-bottom-color: var(--mt-primario);
+    color: var(--mt-tinta);
+  }
+}
+
+.selector {
+  grid-area: selector;
+  align-self: center;
+  padding: var(--mt-esp-2) 0;
+}
+
+@media (max-width: 639.98px) {
+  .contenido {
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      'marca selector'
+      'nav nav';
+    column-gap: var(--mt-esp-4);
+    min-height: 0;
+  }
+
+  .marca {
+    padding: var(--mt-esp-3) 0;
+  }
+
+  .nav {
+    min-height: 44px;
+  }
+}

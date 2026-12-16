@@ -1,0 +1,38 @@
+# Configuración base de ms-clientes. Variables de entorno: docs/12-especificacion.md §11.1
+server:
+  port: ${SERVER_PORT:9001}
+
+spring:
+  application:
+    name: ms-clientes
+  threads:
+    virtual:
+      enabled: true
+  mvc:
+    problemdetails:
+      enabled: true
+  messages:
+    basename: messages
+    fallback-to-system-locale: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+
+app:
+  errores:
+    base-uri: https://mitelco.dev/errores/
+  clientes:
+    datos-semilla: classpath:data/clientes.json
+  documentacion:
+    titulo: MiTelco · ms-clientes
+    version: 0.1.0
+    descripcion: Consulta de clientes de MiTelco
+
+logging:
+  pattern:
+    correlation: "[%X{correlationId:-}] "
+  level:
+    com.mitelco: ${LOG_LEVEL_APP:INFO}

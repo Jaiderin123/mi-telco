@@ -1,0 +1,18 @@
+description: Devuelve un cliente existente
+request:
+  method: GET
+  url: /clientes/1
+response:
+  status: 200
+  headers:
+    Content-Type: application/json
+  body:
+    id: "1"
+    nombre: "Ana Quispe"
+    documento: "45879632"
+    email: "ana.quispe@mitelco.dev"
+  matchers:
+    body:
+      - path: $.documento
+        type: by_regex
+        value: "[0-9]{8}"

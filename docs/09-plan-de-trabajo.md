@@ -34,7 +34,10 @@
 ### 🟡 Extra
 
 - [ ] **9. docker-compose** — `docker compose up --build` levanta los 3 backends; demo de apagar ms-lineas.
-- [ ] **10. GitHub Actions** — workflow verde (productor → consumidor; matrix frontend).
+- [ ] **10. GitHub Actions + CD** — workflow `ci` verde (productor → consumidor; matrix frontend); imágenes en GHCR;
+      deploy a `staging` desde `develop` y a `production` desde tag `v*` (con aprobación) + smoke tests
+      ([08 §2b](08-ci-cd-y-despliegue.md)). Al final: marcar el job `ci` como **check obligatorio** en la protección de
+      `main` y `develop`.
 - [ ] **11. README** — arquitectura, puertos, cómo correr todo.
 
 ## Puertos
