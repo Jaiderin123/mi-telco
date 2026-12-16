@@ -178,8 +178,8 @@ a ambos microservicios y lo devuelve en la respuesta.
 
 ## 6. Frontend
 
-Estilo común: SCSS, variables CSS en `:root` (`--color-primario: #00857c`, `--color-advertencia: #f2a900`,
-`--color-critico: #d64545`, `--color-texto: #1f2933`, `--color-fondo: #f5f7fa`), fuente del sistema, responsive (≥ 360 px).
+Estilo común: **[guía visual (13)](13-guia-visual.md), obligatoria**: tokens `--mt-*`, tipografía Atkinson Hyperlegible
+Next, medidor segmentado de 20 barras, patrón de mensajes de estado. SCSS, responsive (≥ 360 px).
 Textos de UI en **español**. Accesibilidad: landmarks (`header`, `nav`, `main`), `role="status"` en avisos,
 `role="progressbar"` con `aria-valuenow` en barras, foco visible.
 
@@ -217,8 +217,8 @@ Textos de UI en **español**. Accesibilidad: landmarks (`header`, `nav`, `main`)
 - **Tarjeta de línea:** número formateado `987 654 321` · etiqueta del tipo (`Postpago`/`Prepago`) · plan ·
   barra de datos · "{usados} GB de {totales} GB usados" · "{minutos} min" · si `datosTotalesGB == 0`: "Sin datos
   incluidos" en lugar de la barra.
-- **Barra:** nivel por `porcentajeDatosUsados`: `< 70` normal (primario) · `70–89.9` advertencia · `≥ 90` crítico.
-  Texto `"46.3 %"`.
+- **Medidor:** nivel por `porcentajeDatosUsados`: `< 70` normal · `70–89.9` advertencia · `≥ 90` crítico.
+  Texto `"46.3 %"`. Forma y colores según [13 §4.2](13-guia-visual.md#42-el-medidor-protagonista).
 - Angular moderno: standalone, `signal`/`computed`, `input()`, `inject()`, `@if/@for/@switch`, `OnPush`,
   `provideHttpClient(withFetch())`.
 
@@ -364,7 +364,7 @@ consumo.no-disponible=Tu consumo no está disponible en este momento. Inténtalo
 - Catálogos y valores de negocio en archivos de configuración propios, no en plantillas: lista de clientes de
   demostración del shell (`src/app/config/clientes-demo.ts`), umbrales de la barra (`70`, `90`) en
   `src/app/consumo/consumo.config.ts`, rutas como constantes.
-- Colores y espaciados solo como variables CSS (`:root`) definidas en `styles.scss`; los componentes no usan colores literales.
+- Colores, tipografía y espaciados solo como tokens `--mt-*` ([13 §7](13-guia-visual.md#7-implementación-de-los-tokens-en-dos-apps-independientes)); los componentes no usan colores literales.
 - (Angular i18n con `$localize` queda como mejora futura; el archivo central facilita migrar.)
 
 ### 11.7 Calidad y estilo de código
