@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Pruebas de humo del entorno desplegado con docker compose (docs/08 §2b).
 # Uso: ./scripts/smoke-test.sh   (variables opcionales: COMPOSE_FILE, BFF_URL, SHELL_URL, REMOTE_URL)
+# Solo requiere bash, curl, grep, awk y docker compose.
 set -uo pipefail
 export LC_ALL=C   # punto decimal en printf y bc, sea cual sea la configuración regional
 
-COMPOSE_FILE="${COMPOSE_FILE:-docker-compose.yml}"
+export COMPOSE_FILE="${COMPOSE_FILE:-docker-compose.yml}"
 CLIENTES_URL="${CLIENTES_URL:-http://localhost:9001}"
 LINEAS_URL="${LINEAS_URL:-http://localhost:9002}"
 BFF_URL="${BFF_URL:-http://localhost:8081}"
@@ -12,7 +13,8 @@ SHELL_URL="${SHELL_URL:-http://localhost:4200}"
 REMOTE_URL="${REMOTE_URL:-http://localhost:4201}"
 LIMITE_DEGRADADO_S="${LIMITE_DEGRADADO_S:-3}"
 
-compose() { docker compose -f "$COMPOSE_FILE" "$@"; }
+# COMPOSE_FILE admite varios archivos separados por ":" (p. ej. docker-compose.yml:docker-compose.prod.yml)
+compose() { docker compose "$@"; }
 fallos=0
 
 verificar() {
@@ -47,9 +49,9 @@ echo "Degradación al caer ms-lineas"
 compose stop ms-lineas >/dev/null 2>&1
 inicio=$(date +%s.%N)
 degradado="$(cuerpo "$BFF_URL/bff/consumo/1")"
-duracion=$(echo "$(date +%s.%N) - $inicio" | bc -l)
+duracion=$(awk -v ini="$inicio" -v fin="$(date +%s.%N)" 'BEGIN { printf "%.3f", fin - ini }')
 verificar "responde consumoDisponible=false" bash -c "echo '$degradado' | grep -q '\"consumoDisponible\":false'"
-verificar "responde en ≤ ${LIMITE_DEGRADADO_S} s (tardó $(printf "%.1f" "$duracion") s)" bash -c "(( \$(echo '$duracion <= $LIMITE_DEGRADADO_S' | bc -l) ))"
+verificar "responde en ≤ ${LIMITE_DEGRADADO_S} s (tardó $(printf "%.1f" "$duracion") s)" awk -v d="$duracion" -v limite="$LIMITE_DEGRADADO_S" 'BEGIN { exit !(d <= limite) }'
 verificar "el BFF sigue UP" bash -c "curl -fs --max-time 5 '$BFF_URL/actuator/health' | grep -q '\"status\":\"UP\"'"
 compose start ms-lineas >/dev/null 2>&1
 
