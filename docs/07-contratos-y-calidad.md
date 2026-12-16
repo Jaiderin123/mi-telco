@@ -47,7 +47,7 @@ response:
     id: "1"
     nombre: "Ana Quispe"
     documento: "45879632"
-    email: "ana.quispe@mail.com"
+    email: "ana.quispe@mitelco.dev"
   matchers:
     body:
       - path: $.documento
@@ -121,7 +121,7 @@ public abstract class ContractBaseTest {
     @BeforeEach
     void setup() {
         ObtenerClienteUseCase fake = id -> switch (id) {
-            case "1" -> new Cliente("1", "Ana Quispe", "45879632", "ana.quispe@mail.com");
+            case "1" -> new Cliente("1", "Ana Quispe", "45879632", "ana.quispe@mitelco.dev");
             default  -> throw new ClienteNoEncontradoException(id);
         };
         RestAssuredMockMvc.standaloneSetup(
