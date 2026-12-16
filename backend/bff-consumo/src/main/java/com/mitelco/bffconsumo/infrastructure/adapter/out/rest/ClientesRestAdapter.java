@@ -16,32 +16,32 @@ import org.springframework.web.client.RestClientException;
  */
 public class ClientesRestAdapter implements ClientesPort {
 
-	private static final Logger log = LoggerFactory.getLogger(ClientesRestAdapter.class);
+    private static final Logger log = LoggerFactory.getLogger(ClientesRestAdapter.class);
 
-	private final RestClient client;
+    private final RestClient client;
 
-	public ClientesRestAdapter(RestClient client) {
-		this.client = client;
-	}
+    public ClientesRestAdapter(RestClient client) {
+        this.client = client;
+    }
 
-	@Override
-	public ClienteResumen obtenerCliente(String clienteId) {
-		try {
-			var dto = client.get()
-					.uri("/clientes/{id}", clienteId)
-					.retrieve()
-					.onStatus(estado -> estado.isSameCodeAs(HttpStatus.NOT_FOUND), (peticion, respuesta) -> {
-						throw new ClienteNoEncontradoException(clienteId);
-					})
-					.body(ClienteDto.class);
-			if (dto == null) {
-				throw new ServicioNoDisponibleException("ms-clientes devolvió un cuerpo vacío", null);
-			}
-			return dto.toDomain();
-		}
-		catch (RestClientException e) {
-			log.warn("ms-clientes no disponible clienteId={} causa={}", clienteId, e.toString());
-			throw new ServicioNoDisponibleException("ms-clientes no disponible", e);
-		}
-	}
+    @Override
+    public ClienteResumen obtenerCliente(String clienteId) {
+        try {
+            var dto = client.get()
+                    .uri("/clientes/{id}", clienteId)
+                    .retrieve()
+                    .onStatus(estado -> estado.isSameCodeAs(HttpStatus.NOT_FOUND), (peticion, respuesta) -> {
+                        throw new ClienteNoEncontradoException(clienteId);
+                    })
+                    .body(ClienteDto.class);
+            if (dto == null) {
+                throw new ServicioNoDisponibleException("ms-clientes devolvió un cuerpo vacío", null);
+            }
+            return dto.toDomain();
+        }
+        catch (RestClientException e) {
+            log.warn("ms-clientes no disponible clienteId={} causa={}", clienteId, e.toString());
+            throw new ServicioNoDisponibleException("ms-clientes no disponible", e);
+        }
+    }
 }

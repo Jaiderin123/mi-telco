@@ -12,27 +12,27 @@ import org.springframework.web.client.RestClient;
 @Configuration
 public class RestClientConfig {
 
-	@Bean
-	public RestClient clientesRestClient(RestClient.Builder builder, ServiciosRemotosProperties props) {
-		return crear(builder, props.msClientesUrl(), props.timeout());
-	}
+    @Bean
+    public RestClient clientesRestClient(RestClient.Builder builder, ServiciosRemotosProperties props) {
+        return crear(builder, props.msClientesUrl(), props.timeout());
+    }
 
-	@Bean
-	public RestClient lineasRestClient(RestClient.Builder builder, ServiciosRemotosProperties props) {
-		return crear(builder, props.msLineasUrl(), props.timeout());
-	}
+    @Bean
+    public RestClient lineasRestClient(RestClient.Builder builder, ServiciosRemotosProperties props) {
+        return crear(builder, props.msLineasUrl(), props.timeout());
+    }
 
-	private static RestClient crear(RestClient.Builder builder, URI baseUrl, Duration timeout) {
-		var httpClient = HttpClient.newBuilder()
-				.version(HttpClient.Version.HTTP_1_1)
-				.connectTimeout(timeout)
-				.build();
-		var factory = new JdkClientHttpRequestFactory(httpClient);
-		factory.setReadTimeout(timeout);
-		return builder.clone()
-				.baseUrl(baseUrl.toString())
-				.requestFactory(factory)
-				.requestInterceptor(new CorrelacionRestClientInterceptor())
-				.build();
-	}
+    private static RestClient crear(RestClient.Builder builder, URI baseUrl, Duration timeout) {
+        var httpClient = HttpClient.newBuilder()
+                .version(HttpClient.Version.HTTP_1_1)
+                .connectTimeout(timeout)
+                .build();
+        var factory = new JdkClientHttpRequestFactory(httpClient);
+        factory.setReadTimeout(timeout);
+        return builder.clone()
+                .baseUrl(baseUrl.toString())
+                .requestFactory(factory)
+                .requestInterceptor(new CorrelacionRestClientInterceptor())
+                .build();
+    }
 }

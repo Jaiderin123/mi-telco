@@ -12,20 +12,20 @@ import com.mitelco.bffconsumo.domain.model.ConsumoCliente;
  */
 public class ConsultarConsumoService implements ConsultarConsumoUseCase {
 
-	private final ClientesPort clientesPort;
-	private final LineasPort lineasPort;
+    private final ClientesPort clientesPort;
+    private final LineasPort lineasPort;
 
-	public ConsultarConsumoService(ClientesPort clientesPort, LineasPort lineasPort) {
-		this.clientesPort = clientesPort;
-		this.lineasPort = lineasPort;
-	}
+    public ConsultarConsumoService(ClientesPort clientesPort, LineasPort lineasPort) {
+        this.clientesPort = clientesPort;
+        this.lineasPort = lineasPort;
+    }
 
-	@Override
-	public ConsumoCliente consultar(String clienteId) {
-		var cliente = clientesPort.obtenerCliente(clienteId);
-		return switch (lineasPort.obtenerLineas(clienteId)) {
-			case ResultadoLineas.Disponibles disponibles -> ConsumoCliente.completo(cliente, disponibles.lineas());
-			case ResultadoLineas.NoDisponibles noDisponibles -> ConsumoCliente.degradado(cliente);
-		};
-	}
+    @Override
+    public ConsumoCliente consultar(String clienteId) {
+        var cliente = clientesPort.obtenerCliente(clienteId);
+        return switch (lineasPort.obtenerLineas(clienteId)) {
+            case ResultadoLineas.Disponibles disponibles -> ConsumoCliente.completo(cliente, disponibles.lineas());
+            case ResultadoLineas.NoDisponibles noDisponibles -> ConsumoCliente.degradado(cliente);
+        };
+    }
 }

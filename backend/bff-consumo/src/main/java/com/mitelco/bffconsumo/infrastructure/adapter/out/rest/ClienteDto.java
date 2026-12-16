@@ -7,7 +7,7 @@ import com.mitelco.bffconsumo.domain.model.ClienteResumen;
 @JsonIgnoreProperties(ignoreUnknown = true)
 record ClienteDto(String id, String nombre, String documento) {
 
-	ClienteResumen toDomain() {
-		return new ClienteResumen(id, nombre, documento);
-	}
+    ClienteResumen toDomain() {
+        return new ClienteResumen(id, nombre, documento);
+    }
 }

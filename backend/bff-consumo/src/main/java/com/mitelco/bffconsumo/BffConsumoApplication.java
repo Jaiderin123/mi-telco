@@ -8,8 +8,8 @@ import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 @ConfigurationPropertiesScan
 public class BffConsumoApplication {
 
-	public static void main(String[] args) {
-		SpringApplication.run(BffConsumoApplication.class, args);
-	}
+    public static void main(String[] args) {
+        SpringApplication.run(BffConsumoApplication.class, args);
+    }
 
 }

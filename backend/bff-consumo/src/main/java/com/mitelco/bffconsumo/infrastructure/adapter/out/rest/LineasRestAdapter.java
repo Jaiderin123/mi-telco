@@ -20,59 +20,59 @@ import org.springframework.web.client.RestClient;
  */
 public class LineasRestAdapter implements LineasPort {
 
-	static final String CIRCUITO = "lineas";
+    static final String CIRCUITO = "lineas";
 
-	private static final Logger log = LoggerFactory.getLogger(LineasRestAdapter.class);
-	private static final ParameterizedTypeReference<List<LineaDto>> LISTA_LINEAS = new ParameterizedTypeReference<>() {
-	};
+    private static final Logger log = LoggerFactory.getLogger(LineasRestAdapter.class);
+    private static final ParameterizedTypeReference<List<LineaDto>> LISTA_LINEAS = new ParameterizedTypeReference<>() {
+    };
 
-	private final RestClient client;
-	private final CircuitBreaker circuitBreaker;
+    private final RestClient client;
+    private final CircuitBreaker circuitBreaker;
 
-	public LineasRestAdapter(RestClient client, CircuitBreakerFactory<?, ?> factory) {
-		this.client = client;
-		this.circuitBreaker = factory.create(CIRCUITO);
-	}
+    public LineasRestAdapter(RestClient client, CircuitBreakerFactory<?, ?> factory) {
+        this.client = client;
+        this.circuitBreaker = factory.create(CIRCUITO);
+    }
 
-	@Override
-	public ResultadoLineas obtenerLineas(String clienteId) {
-		// El TimeLimiter ejecuta el supplier en otro hilo y el MDC no viaja: se captura aquí y se restaura allá
-		var contextoMdc = MDC.getCopyOfContextMap();
-		return circuitBreaker.run(
-				() -> conMdc(contextoMdc, () -> consultar(clienteId)),
-				error -> {
-					log.warn("ms-lineas no disponible clienteId={} causa={}", clienteId, error.toString());
-					return new ResultadoLineas.NoDisponibles(error.getClass().getSimpleName());
-				});
-	}
+    @Override
+    public ResultadoLineas obtenerLineas(String clienteId) {
+        // El TimeLimiter ejecuta el supplier en otro hilo y el MDC no viaja: se captura aquí y se restaura allá
+        var contextoMdc = MDC.getCopyOfContextMap();
+        return circuitBreaker.run(
+                () -> conMdc(contextoMdc, () -> consultar(clienteId)),
+                error -> {
+                    log.warn("ms-lineas no disponible clienteId={} causa={}", clienteId, error.toString());
+                    return new ResultadoLineas.NoDisponibles(error.getClass().getSimpleName());
+                });
+    }
 
-	private ResultadoLineas consultar(String clienteId) {
-		var lineas = client.get()
-				.uri("/clientes/{clienteId}/lineas", clienteId)
-				.retrieve()
-				.body(LISTA_LINEAS);
-		if (lineas == null) {
-			throw new IllegalStateException("ms-lineas devolvió un cuerpo vacío");
-		}
-		return new ResultadoLineas.Disponibles(lineas.stream().map(LineaDto::toDomain).toList());
-	}
+    private ResultadoLineas consultar(String clienteId) {
+        var lineas = client.get()
+                .uri("/clientes/{clienteId}/lineas", clienteId)
+                .retrieve()
+                .body(LISTA_LINEAS);
+        if (lineas == null) {
+            throw new IllegalStateException("ms-lineas devolvió un cuerpo vacío");
+        }
+        return new ResultadoLineas.Disponibles(lineas.stream().map(LineaDto::toDomain).toList());
+    }
 
-	/** Ejecuta la acción con el MDC indicado y deja el del hilo tal como estaba. */
-	private static <T> T conMdc(Map<String, String> contexto, Supplier<T> accion) {
-		var contextoPrevio = MDC.getCopyOfContextMap();
-		if (contexto != null) {
-			MDC.setContextMap(contexto);
-		}
-		try {
-			return accion.get();
-		}
-		finally {
-			if (contextoPrevio != null) {
-				MDC.setContextMap(contextoPrevio);
-			}
-			else {
-				MDC.clear();
-			}
-		}
-	}
+    /** Ejecuta la acción con el MDC indicado y deja el del hilo tal como estaba. */
+    private static <T> T conMdc(Map<String, String> contexto, Supplier<T> accion) {
+        var contextoPrevio = MDC.getCopyOfContextMap();
+        if (contexto != null) {
+            MDC.setContextMap(contexto);
+        }
+        try {
+            return accion.get();
+        }
+        finally {
+            if (contextoPrevio != null) {
+                MDC.setContextMap(contextoPrevio);
+            }
+            else {
+                MDC.clear();
+            }
+        }
+    }
 }

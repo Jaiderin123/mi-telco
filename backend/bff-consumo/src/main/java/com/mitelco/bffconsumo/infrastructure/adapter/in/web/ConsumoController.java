@@ -21,33 +21,33 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Consumo")
 public class ConsumoController {
 
-	static final String FORMATO_ID = "^[0-9]{1,10}$";
-	static final String CLAVE_NO_DISPONIBLE = "consumo.no-disponible";
+    static final String FORMATO_ID = "^[0-9]{1,10}$";
+    static final String CLAVE_NO_DISPONIBLE = "consumo.no-disponible";
 
-	private final ConsultarConsumoUseCase consultarConsumo;
-	private final MessageSource mensajes;
+    private final ConsultarConsumoUseCase consultarConsumo;
+    private final MessageSource mensajes;
 
-	public ConsumoController(ConsultarConsumoUseCase consultarConsumo, MessageSource mensajes) {
-		this.consultarConsumo = consultarConsumo;
-		this.mensajes = mensajes;
-	}
+    public ConsumoController(ConsultarConsumoUseCase consultarConsumo, MessageSource mensajes) {
+        this.consultarConsumo = consultarConsumo;
+        this.mensajes = mensajes;
+    }
 
-	@GetMapping("/{clienteId}")
-	@Operation(summary = "Consumo del mes de un cliente",
-			description = "Compone los datos del cliente y el consumo de sus líneas. Si el consumo no está "
-					+ "disponible responde 200 degradado (consumoDisponible=false).")
-	@ApiResponse(responseCode = "200", description = "Consumo (normal o degradado)")
-	@ApiResponse(responseCode = "400", description = "Parámetro inválido",
-			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
-	@ApiResponse(responseCode = "404", description = "Cliente no encontrado",
-			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
-	@ApiResponse(responseCode = "503", description = "Servicio de clientes no disponible",
-			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
-	@ApiResponse(responseCode = "500", description = "Error interno",
-			content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
-	ConsumoResponse consultar(@PathVariable @Pattern(regexp = FORMATO_ID) String clienteId) {
-		var consumo = consultarConsumo.consultar(clienteId);
-		var mensaje = mensajes.getMessage(CLAVE_NO_DISPONIBLE, null, LocaleContextHolder.getLocale());
-		return ConsumoResponse.desde(consumo, mensaje);
-	}
+    @GetMapping("/{clienteId}")
+    @Operation(summary = "Consumo del mes de un cliente",
+            description = "Compone los datos del cliente y el consumo de sus líneas. Si el consumo no está "
+                    + "disponible responde 200 degradado (consumoDisponible=false).")
+    @ApiResponse(responseCode = "200", description = "Consumo (normal o degradado)")
+    @ApiResponse(responseCode = "400", description = "Parámetro inválido",
+            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "404", description = "Cliente no encontrado",
+            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "503", description = "Servicio de clientes no disponible",
+            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "500", description = "Error interno",
+            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+    ConsumoResponse consultar(@PathVariable @Pattern(regexp = FORMATO_ID) String clienteId) {
+        var consumo = consultarConsumo.consultar(clienteId);
+        var mensaje = mensajes.getMessage(CLAVE_NO_DISPONIBLE, null, LocaleContextHolder.getLocale());
+        return ConsumoResponse.desde(consumo, mensaje);
+    }
 }

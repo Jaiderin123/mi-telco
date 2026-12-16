@@ -5,5 +5,5 @@ import com.mitelco.bffconsumo.domain.model.ConsumoCliente;
 /** Caso de uso: consultar el consumo del mes de un cliente. */
 public interface ConsultarConsumoUseCase {
 
-	ConsumoCliente consultar(String clienteId);
+    ConsumoCliente consultar(String clienteId);
 }

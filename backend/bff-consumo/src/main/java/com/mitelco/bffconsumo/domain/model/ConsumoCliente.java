@@ -8,17 +8,17 @@ import java.util.List;
  */
 public record ConsumoCliente(ClienteResumen cliente, boolean consumoDisponible, List<LineaConsumo> lineas) {
 
-	public ConsumoCliente {
-		lineas = List.copyOf(lineas);
-	}
+    public ConsumoCliente {
+        lineas = List.copyOf(lineas);
+    }
 
-	/** Respuesta con el consumo disponible (puede no tener líneas). */
-	public static ConsumoCliente completo(ClienteResumen cliente, List<LineaConsumo> lineas) {
-		return new ConsumoCliente(cliente, true, lineas);
-	}
+    /** Respuesta con el consumo disponible (puede no tener líneas). */
+    public static ConsumoCliente completo(ClienteResumen cliente, List<LineaConsumo> lineas) {
+        return new ConsumoCliente(cliente, true, lineas);
+    }
 
-	/** Respuesta degradada: datos del cliente sin consumo. */
-	public static ConsumoCliente degradado(ClienteResumen cliente) {
-		return new ConsumoCliente(cliente, false, List.of());
-	}
+    /** Respuesta degradada: datos del cliente sin consumo. */
+    public static ConsumoCliente degradado(ClienteResumen cliente) {
+        return new ConsumoCliente(cliente, false, List.of());
+    }
 }

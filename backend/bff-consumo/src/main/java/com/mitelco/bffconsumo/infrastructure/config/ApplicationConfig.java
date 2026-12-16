@@ -16,18 +16,18 @@ import org.springframework.web.client.RestClient;
 @Configuration
 public class ApplicationConfig {
 
-	@Bean
-	ClientesPort clientesPort(@Qualifier("clientesRestClient") RestClient client) {
-		return new ClientesRestAdapter(client);
-	}
+    @Bean
+    ClientesPort clientesPort(@Qualifier("clientesRestClient") RestClient client) {
+        return new ClientesRestAdapter(client);
+    }
 
-	@Bean
-	LineasPort lineasPort(@Qualifier("lineasRestClient") RestClient client, CircuitBreakerFactory<?, ?> factory) {
-		return new LineasRestAdapter(client, factory);
-	}
+    @Bean
+    LineasPort lineasPort(@Qualifier("lineasRestClient") RestClient client, CircuitBreakerFactory<?, ?> factory) {
+        return new LineasRestAdapter(client, factory);
+    }
 
-	@Bean
-	ConsultarConsumoUseCase consultarConsumoUseCase(ClientesPort clientesPort, LineasPort lineasPort) {
-		return new ConsultarConsumoService(clientesPort, lineasPort);
-	}
+    @Bean
+    ConsultarConsumoUseCase consultarConsumoUseCase(ClientesPort clientesPort, LineasPort lineasPort) {
+        return new ConsultarConsumoService(clientesPort, lineasPort);
+    }
 }

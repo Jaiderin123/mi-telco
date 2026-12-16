@@ -11,18 +11,18 @@ import org.springframework.test.context.DynamicPropertySource;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 public abstract class IntegracionBase {
 
-	protected static final ServidorFalso CLIENTES = new ServidorFalso();
-	protected static final ServidorFalso LINEAS = new ServidorFalso();
+    protected static final ServidorFalso CLIENTES = new ServidorFalso();
+    protected static final ServidorFalso LINEAS = new ServidorFalso();
 
-	protected static final String CLIENTE_ANA = """
-			{"id":"1","nombre":"Ana Quispe","documento":"45879632","email":"ana.quispe@mitelco.dev"}""";
-	protected static final String LINEAS_ANA = """
-			[{"numero":"987654321","tipo":"POSTPAGO","plan":"Postpago Ilimitado 69.90",
-			"datosUsadosGB":18.5,"datosTotalesGB":40.0,"minutosUsados":320}]""";
+    protected static final String CLIENTE_ANA = """
+            {"id":"1","nombre":"Ana Quispe","documento":"45879632","email":"ana.quispe@mitelco.dev"}""";
+    protected static final String LINEAS_ANA = """
+            [{"numero":"987654321","tipo":"POSTPAGO","plan":"Postpago Ilimitado 69.90",
+            "datosUsadosGB":18.5,"datosTotalesGB":40.0,"minutosUsados":320}]""";
 
-	@DynamicPropertySource
-	static void urlsDeServiciosFalsos(DynamicPropertyRegistry registro) {
-		registro.add("app.servicios.ms-clientes-url", CLIENTES::url);
-		registro.add("app.servicios.ms-lineas-url", LINEAS::url);
-	}
+    @DynamicPropertySource
+    static void urlsDeServiciosFalsos(DynamicPropertyRegistry registro) {
+        registro.add("app.servicios.ms-clientes-url", CLIENTES::url);
+        registro.add("app.servicios.ms-lineas-url", LINEAS::url);
+    }
 }

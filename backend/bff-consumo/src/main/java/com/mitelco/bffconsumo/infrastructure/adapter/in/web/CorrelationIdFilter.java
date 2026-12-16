@@ -22,21 +22,21 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class CorrelationIdFilter extends OncePerRequestFilter {
 
-	private static final Pattern FORMATO_SEGURO = Pattern.compile("^[A-Za-z0-9._-]{1,64}$");
+    private static final Pattern FORMATO_SEGURO = Pattern.compile("^[A-Za-z0-9._-]{1,64}$");
 
-	@Override
-	protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
-			throws ServletException, IOException {
-		var entrante = request.getHeader(Correlacion.CABECERA);
-		var correlationId = entrante != null && FORMATO_SEGURO.matcher(entrante).matches()
-				? entrante : UUID.randomUUID().toString();
-		MDC.put(Correlacion.CLAVE_MDC, correlationId);
-		response.setHeader(Correlacion.CABECERA, correlationId);
-		try {
-			chain.doFilter(request, response);
-		}
-		finally {
-			MDC.remove(Correlacion.CLAVE_MDC);
-		}
-	}
+    @Override
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
+            throws ServletException, IOException {
+        var entrante = request.getHeader(Correlacion.CABECERA);
+        var correlationId = entrante != null && FORMATO_SEGURO.matcher(entrante).matches()
+                ? entrante : UUID.randomUUID().toString();
+        MDC.put(Correlacion.CLAVE_MDC, correlationId);
+        response.setHeader(Correlacion.CABECERA, correlationId);
+        try {
+            chain.doFilter(request, response);
+        }
+        finally {
+            MDC.remove(Correlacion.CLAVE_MDC);
+        }
+    }
 }

@@ -10,13 +10,13 @@ import org.springframework.http.client.ClientHttpResponse;
 /** Propaga el {@code X-Correlation-Id} del MDC del hilo actual a las llamadas salientes. */
 public class CorrelacionRestClientInterceptor implements ClientHttpRequestInterceptor {
 
-	@Override
-	public ClientHttpResponse intercept(HttpRequest request, byte[] body, ClientHttpRequestExecution execution)
-			throws IOException {
-		var correlationId = MDC.get(Correlacion.CLAVE_MDC);
-		if (correlationId != null) {
-			request.getHeaders().set(Correlacion.CABECERA, correlationId);
-		}
-		return execution.execute(request, body);
-	}
+    @Override
+    public ClientHttpResponse intercept(HttpRequest request, byte[] body, ClientHttpRequestExecution execution)
+            throws IOException {
+        var correlationId = MDC.get(Correlacion.CLAVE_MDC);
+        if (correlationId != null) {
+            request.getHeaders().set(Correlacion.CABECERA, correlationId);
+        }
+        return execution.execute(request, body);
+    }
 }

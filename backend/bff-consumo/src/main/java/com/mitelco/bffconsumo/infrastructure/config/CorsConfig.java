@@ -8,17 +8,17 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 @Configuration
 public class CorsConfig implements WebMvcConfigurer {
 
-	private final CorsProperties propiedades;
+    private final CorsProperties propiedades;
 
-	public CorsConfig(CorsProperties propiedades) {
-		this.propiedades = propiedades;
-	}
+    public CorsConfig(CorsProperties propiedades) {
+        this.propiedades = propiedades;
+    }
 
-	@Override
-	public void addCorsMappings(CorsRegistry registry) {
-		registry.addMapping("/bff/**")
-				.allowedOrigins(propiedades.origenesPermitidos().toArray(String[]::new))
-				.allowedMethods("GET")
-				.exposedHeaders(Correlacion.CABECERA);
-	}
+    @Override
+    public void addCorsMappings(CorsRegistry registry) {
+        registry.addMapping("/bff/**")
+                .allowedOrigins(propiedades.origenesPermitidos().toArray(String[]::new))
+                .allowedMethods("GET")
+                .exposedHeaders(Correlacion.CABECERA);
+    }
 }

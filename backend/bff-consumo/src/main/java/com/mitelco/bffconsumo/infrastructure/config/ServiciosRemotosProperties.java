@@ -10,5 +10,5 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 @ConfigurationProperties(prefix = "app.servicios")
 public record ServiciosRemotosProperties(@NotNull URI msClientesUrl, @NotNull URI msLineasUrl,
-		@NotNull Duration timeout) {
+        @NotNull Duration timeout) {
 }

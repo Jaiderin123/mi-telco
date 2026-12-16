@@ -11,21 +11,21 @@ import org.springframework.stereotype.Component;
 @Component
 public class ProblemDetailFactory {
 
-	private final MessageSource mensajes;
-	private final ErroresProperties propiedades;
+    private final MessageSource mensajes;
+    private final ErroresProperties propiedades;
 
-	public ProblemDetailFactory(MessageSource mensajes, ErroresProperties propiedades) {
-		this.mensajes = mensajes;
-		this.propiedades = propiedades;
-	}
+    public ProblemDetailFactory(MessageSource mensajes, ErroresProperties propiedades) {
+        this.mensajes = mensajes;
+        this.propiedades = propiedades;
+    }
 
-	public ProblemDetail crear(TipoError tipo, String rutaPeticion, Object... argumentos) {
-		var locale = LocaleContextHolder.getLocale();
-		var problema = ProblemDetail.forStatusAndDetail(tipo.estado(),
-				mensajes.getMessage(tipo.claveDetalle(), argumentos, locale));
-		problema.setType(URI.create(propiedades.baseUri() + tipo.slug()));
-		problema.setTitle(mensajes.getMessage(tipo.claveTitulo(), null, locale));
-		problema.setInstance(URI.create(rutaPeticion));
-		return problema;
-	}
+    public ProblemDetail crear(TipoError tipo, String rutaPeticion, Object... argumentos) {
+        var locale = LocaleContextHolder.getLocale();
+        var problema = ProblemDetail.forStatusAndDetail(tipo.estado(),
+                mensajes.getMessage(tipo.claveDetalle(), argumentos, locale));
+        problema.setType(URI.create(propiedades.baseUri() + tipo.slug()));
+        problema.setTitle(mensajes.getMessage(tipo.claveTitulo(), null, locale));
+        problema.setInstance(URI.create(rutaPeticion));
+        return problema;
+    }
 }

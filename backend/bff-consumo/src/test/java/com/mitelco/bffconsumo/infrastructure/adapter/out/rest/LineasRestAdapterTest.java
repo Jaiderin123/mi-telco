@@ -18,98 +18,98 @@ import org.springframework.beans.factory.annotation.Autowired;
 /** Adaptador de líneas con la configuración real (application.yml) contra un ms-lineas falso. */
 class LineasRestAdapterTest extends IntegracionBase {
 
-	@Autowired
-	private LineasPort lineasPort;
+    @Autowired
+    private LineasPort lineasPort;
 
-	@Autowired
-	private CircuitBreakerRegistry registro;
+    @Autowired
+    private CircuitBreakerRegistry registro;
 
-	@BeforeEach
-	void reiniciar() {
-		LINEAS.reiniciar();
-		registro.circuitBreaker("lineas").reset();
-		MDC.clear();
-	}
+    @BeforeEach
+    void reiniciar() {
+        LINEAS.reiniciar();
+        registro.circuitBreaker("lineas").reset();
+        MDC.clear();
+    }
 
-	@Test
-	void devuelveLasLineasDisponibles() {
-		LINEAS.responde(200, LINEAS_ANA);
+    @Test
+    void devuelveLasLineasDisponibles() {
+        LINEAS.responde(200, LINEAS_ANA);
 
-		var resultado = lineasPort.obtenerLineas("1");
+        var resultado = lineasPort.obtenerLineas("1");
 
-		assertThat(resultado).isInstanceOfSatisfying(ResultadoLineas.Disponibles.class, d -> {
-			assertThat(d.lineas()).hasSize(1);
-			var linea = d.lineas().getFirst();
-			assertThat(linea.tipo()).isEqualTo(TipoLinea.POSTPAGO);
-			assertThat(linea.datosUsadosGB()).isEqualTo(18.5);
-			assertThat(linea.porcentajeDatosUsados()).isEqualTo(46.3);
-		});
-	}
+        assertThat(resultado).isInstanceOfSatisfying(ResultadoLineas.Disponibles.class, d -> {
+            assertThat(d.lineas()).hasSize(1);
+            var linea = d.lineas().getFirst();
+            assertThat(linea.tipo()).isEqualTo(TipoLinea.POSTPAGO);
+            assertThat(linea.datosUsadosGB()).isEqualTo(18.5);
+            assertThat(linea.porcentajeDatosUsados()).isEqualTo(46.3);
+        });
+    }
 
-	@Test
-	void clienteSinLineasEsDisponibleYVacio() {
-		LINEAS.responde(200, "[]");
+    @Test
+    void clienteSinLineasEsDisponibleYVacio() {
+        LINEAS.responde(200, "[]");
 
-		assertThat(lineasPort.obtenerLineas("3"))
-				.isInstanceOfSatisfying(ResultadoLineas.Disponibles.class, d -> assertThat(d.lineas()).isEmpty());
-	}
+        assertThat(lineasPort.obtenerLineas("3"))
+                .isInstanceOfSatisfying(ResultadoLineas.Disponibles.class, d -> assertThat(d.lineas()).isEmpty());
+    }
 
-	@Test
-	void errorDelServicioSeDegrada() {
-		LINEAS.responde(500, "{}");
+    @Test
+    void errorDelServicioSeDegrada() {
+        LINEAS.responde(500, "{}");
 
-		assertThat(lineasPort.obtenerLineas("1")).isInstanceOf(ResultadoLineas.NoDisponibles.class);
-	}
+        assertThat(lineasPort.obtenerLineas("1")).isInstanceOf(ResultadoLineas.NoDisponibles.class);
+    }
 
-	@Test
-	void respuestaLentaSeDegradaAProximadamenteDosSegundos() {
-		LINEAS.responde(200, LINEAS_ANA).conRetrasoMs(3500);
+    @Test
+    void respuestaLentaSeDegradaAProximadamenteDosSegundos() {
+        LINEAS.responde(200, LINEAS_ANA).conRetrasoMs(3500);
 
-		var inicio = System.nanoTime();
-		var resultado = lineasPort.obtenerLineas("1");
-		var transcurrido = Duration.ofNanos(System.nanoTime() - inicio);
+        var inicio = System.nanoTime();
+        var resultado = lineasPort.obtenerLineas("1");
+        var transcurrido = Duration.ofNanos(System.nanoTime() - inicio);
 
-		assertThat(resultado).isInstanceOf(ResultadoLineas.NoDisponibles.class);
-		assertThat(transcurrido).isBetween(Duration.ofMillis(1800), Duration.ofMillis(3000));
-	}
+        assertThat(resultado).isInstanceOf(ResultadoLineas.NoDisponibles.class);
+        assertThat(transcurrido).isBetween(Duration.ofMillis(1800), Duration.ofMillis(3000));
+    }
 
-	@Test
-	void circuitoAbiertoDegradaDeInmediatoSinLlamarAlServicio() {
-		LINEAS.responde(500, "{}");
-		for (var i = 0; i < 5; i++) {
-			lineasPort.obtenerLineas("1");
-		}
-		assertThat(registro.circuitBreaker("lineas").getState()).isEqualTo(CircuitBreaker.State.OPEN);
-		var llamadasPrevias = LINEAS.totalPeticiones();
+    @Test
+    void circuitoAbiertoDegradaDeInmediatoSinLlamarAlServicio() {
+        LINEAS.responde(500, "{}");
+        for (var i = 0; i < 5; i++) {
+            lineasPort.obtenerLineas("1");
+        }
+        assertThat(registro.circuitBreaker("lineas").getState()).isEqualTo(CircuitBreaker.State.OPEN);
+        var llamadasPrevias = LINEAS.totalPeticiones();
 
-		var inicio = System.nanoTime();
-		var resultado = lineasPort.obtenerLineas("1");
-		var transcurrido = Duration.ofNanos(System.nanoTime() - inicio);
+        var inicio = System.nanoTime();
+        var resultado = lineasPort.obtenerLineas("1");
+        var transcurrido = Duration.ofNanos(System.nanoTime() - inicio);
 
-		assertThat(resultado).isInstanceOfSatisfying(ResultadoLineas.NoDisponibles.class,
-				n -> assertThat(n.motivo()).isEqualTo("CallNotPermittedException"));
-		assertThat(transcurrido).isLessThan(Duration.ofMillis(200));
-		assertThat(LINEAS.totalPeticiones()).isEqualTo(llamadasPrevias);
-	}
+        assertThat(resultado).isInstanceOfSatisfying(ResultadoLineas.NoDisponibles.class,
+                n -> assertThat(n.motivo()).isEqualTo("CallNotPermittedException"));
+        assertThat(transcurrido).isLessThan(Duration.ofMillis(200));
+        assertThat(LINEAS.totalPeticiones()).isEqualTo(llamadasPrevias);
+    }
 
-	@Test
-	void propagaElIdDeCorrelacionAunqueLaLlamadaCorraEnOtroHilo() {
-		LINEAS.responde(200, LINEAS_ANA);
-		MDC.put("correlationId", "corr-lineas-1");
+    @Test
+    void propagaElIdDeCorrelacionAunqueLaLlamadaCorraEnOtroHilo() {
+        LINEAS.responde(200, LINEAS_ANA);
+        MDC.put("correlationId", "corr-lineas-1");
 
-		lineasPort.obtenerLineas("1");
+        lineasPort.obtenerLineas("1");
 
-		assertThat(LINEAS.peticiones()).extracting(ServidorFalso.PeticionRecibida::correlationId)
-				.containsExactly("corr-lineas-1");
-	}
+        assertThat(LINEAS.peticiones()).extracting(ServidorFalso.PeticionRecibida::correlationId)
+                .containsExactly("corr-lineas-1");
+    }
 
-	@Test
-	void noDejaElMdcDelHiloLlamanteAlterado() {
-		LINEAS.responde(200, LINEAS_ANA);
-		MDC.put("correlationId", "corr-lineas-2");
+    @Test
+    void noDejaElMdcDelHiloLlamanteAlterado() {
+        LINEAS.responde(200, LINEAS_ANA);
+        MDC.put("correlationId", "corr-lineas-2");
 
-		lineasPort.obtenerLineas("1");
+        lineasPort.obtenerLineas("1");
 
-		assertThat(MDC.get("correlationId")).isEqualTo("corr-lineas-2");
-	}
+        assertThat(MDC.get("correlationId")).isEqualTo("corr-lineas-2");
+    }
 }
