@@ -123,33 +123,55 @@ class ClienteController {
 }
 ```
 
-**Retraso simulado en `ms-lineas`** (infraestructura, no dominio):
+**Simulación del sistema legado en `ms-lineas`** (infraestructura, no dominio; spec §5.2 y §11.1):
 
 ```java
-long delay = ThreadLocalRandom.current().nextLong(0, 4001);   // 0–4000 ms
-Thread.sleep(delay);   // con virtual threads, dormir no bloquea un hilo de plataforma
+// infrastructure/config/SimulacionLineasProperties.java
+@Validated
+@ConfigurationProperties(prefix = "app.lineas")
+public record SimulacionLineasProperties(@NotNull Duration retrasoMaximo,
+                                         @DecimalMin("0.0") @DecimalMax("1.0") double tasaFallo) {}
+
+// infrastructure/adapter/in/web/SimulacionLegadoFilter.java (fragmento)
+long retrasoMs = aleatorio.nextLong(props.retrasoMaximo().toMillis() + 1); // RandomGenerator inyectado → pruebas deterministas
+Thread.sleep(retrasoMs);           // con virtual threads, dormir no bloquea un hilo de plataforma
+if (aleatorio.nextDouble() < props.tasaFallo()) { /* responder 500 error-interno (ProblemDetail) */ }
 ```
 
-Hazlo configurable (`app.delay.max-ms=4000`) para poder ponerlo en `0` en pruebas.
+```yaml
+app:
+  lineas:
+    retraso-maximo: ${LINEAS_RETRASO_MAXIMO:4s}
+    tasa-fallo: ${LINEAS_TASA_FALLO:0.0}
+```
 
 ## 4. Manejo global de errores con `ProblemDetail` (RFC 9457)
 
 ```java
+// Ilustrativo: textos desde messages.properties, tipos desde un enum, base URI desde configuración (spec §11.2)
 @RestControllerAdvice
 class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
+    private final ProblemDetailFactory problemas;   // arma type + title + detail (MessageSource) + instance
+
     @ExceptionHandler(ClienteNoEncontradoException.class)
-    ProblemDetail noEncontrado(ClienteNoEncontradoException ex) {
-        var pd = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
-        pd.setTitle("Cliente no encontrado");
-        pd.setType(URI.create("https://mitelco.dev/errores/cliente-no-encontrado"));
-        return pd;
+    ProblemDetail noEncontrado(ClienteNoEncontradoException ex, HttpServletRequest request) {
+        return problemas.crear(TipoError.CLIENTE_NO_ENCONTRADO, request, ex.clienteId());
     }
 
-    @ExceptionHandler(ServicioNoDisponibleException.class)   // solo en el BFF
-    ProblemDetail noDisponible(ServicioNoDisponibleException ex) {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
+    // Trampa B5 (spec §12.1): @Pattern en @PathVariable lanza HandlerMethodValidationException
+    @Override
+    protected ResponseEntity<Object> handleHandlerMethodValidationException(
+            HandlerMethodValidationException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        // mapear a TipoError.PARAMETRO_INVALIDO con el valor rechazado
     }
+}
+
+// TipoError.java
+public enum TipoError {
+    PARAMETRO_INVALIDO(400, "parametro-invalido"), CLIENTE_NO_ENCONTRADO(404, "cliente-no-encontrado"),
+    SERVICIO_NO_DISPONIBLE(503, "servicio-no-disponible"), ERROR_INTERNO(500, "error-interno");
+    // slug → type = app.errores.base-uri + slug ; claves error.<slug>.titulo / error.<slug>.detalle
 }
 ```
 
@@ -231,7 +253,8 @@ resilience4j:
         slow-call-rate-threshold: 50           # ≥50 % lentas → OPEN
         wait-duration-in-open-state: 10s       # luego pasa a HALF_OPEN
         permitted-number-of-calls-in-half-open-state: 3
-        register-health-indicator: true        # visible en /actuator/health
+        register-health-indicator: true        # visible en /actuator/health…
+        allow-health-indicator-to-fail: false  # …sin poner el BFF en DOWN cuando el circuito está abierto
 ```
 
 **Qué hace cada pieza:**
@@ -284,7 +307,9 @@ app:
     timeout:         ${HTTP_TIMEOUT:2s}
   cors.origenes-permitidos: ${CORS_ORIGENES_PERMITIDOS:http://localhost:4200,http://localhost:4201}
   errores.base-uri: https://mitelco.dev/errores/
-management.endpoints.web.exposure.include: health,info,metrics,circuitbreakers
+management:
+  endpoints.web.exposure.include: health,info,metrics,circuitbreakers
+  health.circuitbreakers.enabled: true          # trampa B7: viene en false por defecto
 ```
 
 Las URLs por variable de entorno permiten que en docker-compose apunten a `http://ms-lineas:9002`.

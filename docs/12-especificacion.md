@@ -1,7 +1,8 @@
 # 12 · Especificación funcional y técnica (fuente única de verdad)
 
 > Este documento **manda** sobre cualquier otro cuando haya diferencias. Todo lo que no esté aquí se decide con la
-> política de la §10. Las reglas de configuración y mensajes de la §11 son **obligatorias** en todos los componentes. Versión de la especificación: **1.0** (MVP "Mi consumo").
+> política de la §10. Las reglas de configuración y mensajes de la §11 son **obligatorias** en todos los componentes. Versión de la especificación: **1.1** (MVP "Mi consumo").
+> Antes de escribir código, leer la **§12 (trampas técnicas verificadas)**: evita errores conocidos de Boot 4 / Angular 22.
 
 ---
 
@@ -91,6 +92,8 @@ Convenciones comunes a los 3 servicios:
 - OpenAPI con springdoc: Swagger UI en `/swagger-ui.html`, spec en `/v3/api-docs`. `info.title` = `MiTelco · <servicio>`,
   `info.version` = `0.1.0`. Cada endpoint documenta sus respuestas de error.
 - Actuator: exponer `health`, `info`, `metrics` (+ `circuitbreakers` en el BFF).
+- **Correlación en los 3 servicios:** un filtro web lee `X-Correlation-Id` (o genera un UUID si no viene), lo pone en el
+  MDC con la clave `correlationId`, lo devuelve en la respuesta y lo limpia del MDC al terminar.
 
 ### Catálogo de errores
 
@@ -169,8 +172,12 @@ Errores: `400`, `404`.
 circuit breaker `lineas` (COUNT_BASED 10, mínimo 5, umbral 50 %, lentitud ≥ 2 s al 50 %, 10 s abierto, 3 en half-open),
 `readTimeout` HTTP 2 s en ambos clientes. Sin reintentos.
 
-**Correlación:** el BFF lee `X-Correlation-Id` de la petición (o genera un UUID), lo pone en el MDC de logs, lo propaga
-a ambos microservicios y lo devuelve en la respuesta.
+**Health:** el estado del circuit breaker se ve en `/actuator/health` (`management.health.circuitbreakers.enabled: true`,
+`register-health-indicator: true`) pero **no** lo pone en DOWN (`allow-health-indicator-to-fail: false`): degradar es
+un comportamiento esperado y el BFF sigue sano aunque ms-lineas esté caído.
+
+**Correlación:** además del filtro común (§5), el BFF **propaga** `X-Correlation-Id` en las llamadas a ambos
+microservicios (ver trampa del MDC en otro hilo, §12.1).
 
 **CORS:** permitir `GET` desde `http://localhost:4200` y `http://localhost:4201` (configurable, env `CORS_ORIGENES_PERMITIDOS`).
 
@@ -193,7 +200,8 @@ Textos de UI en **español**. Accesibilidad: landmarks (`header`, `nav`, `main`)
 - Rutas: `''` → redirige a `/consumo` · `/consumo` → `loadRemoteModule('mf-consumo', './routes')` ·
   `/facturas` → página local "Próximamente" · `**` → página "Página no encontrada".
 - **Remote caído:** si `loadRemoteModule` falla, mostrar página local "El módulo no está disponible en este momento"
-  con botón **"Reintentar"** (recarga la ruta). El shell nunca queda en blanco.
+  con botón **"Reintentar"**, que recarga la página completa (`location.reload()` a través de un servicio inyectable,
+  para poder probarlo). El shell nunca queda en blanco.
 - `public/federation.manifest.json`: `{ "mf-consumo": "http://localhost:4201/remoteEntry.json" }`.
 
 ### 6.2 `mf-consumo` (remote, :4201)
@@ -201,23 +209,27 @@ Textos de UI en **español**. Accesibilidad: landmarks (`header`, `nav`, `main`)
 - Expone `'./routes'` → `CONSUMO_ROUTES` (`src/app/consumo/consumo.routes.ts`). Ejecutado **solo** (en 4201) también
   funciona, mostrando la misma página.
 - Lee `cliente` de `ActivatedRoute.queryParamMap` (convertido a signal con `toSignal`); por defecto `1`. Al cambiar el
-  query param, vuelve a consultar.
+  query param, vuelve a consultar mostrando "Cargando…"; si llegan respuestas fuera de orden, **gana la última
+  selección** (`switchMap` o equivalente que cancele la petición anterior). "Reintentar" repite la consulta actual.
 - URL del BFF por `InjectionToken` `BFF_CONSUMO_URL` (default `http://localhost:8081`).
 - **Estados de la pantalla:**
 
 | Estado | Qué se ve |
 |---|---|
 | Cargando | "Cargando tu consumo…" |
-| OK | "Hola, {nombre}" · "Documento {documentoEnmascarado}" · una tarjeta por línea |
+| OK | "Hola, {nombre}" · "Documento {documentoEnmascarado}" · una **fila por línea** dentro de un único panel (guía 13 §4.1) |
 | OK sin líneas | Datos del cliente + "No tienes líneas registradas." |
 | Degradado | Datos del cliente + aviso `role="status"` con el `mensaje` del BFF (fondo de advertencia) |
 | 404 | "No encontramos al cliente {id}." |
 | Error (400/503/red) | "No pudimos cargar tu información." + botón **"Reintentar"** |
 
-- **Tarjeta de línea:** número formateado `987 654 321` · etiqueta del tipo (`Postpago`/`Prepago`) · plan ·
-  barra de datos · "{usados} GB de {totales} GB usados" · "{minutos} min" · si `datosTotalesGB == 0`: "Sin datos
-  incluidos" en lugar de la barra.
-- **Medidor:** nivel por `porcentajeDatosUsados`: `< 70` normal · `70–89.9` advertencia · `≥ 90` crítico.
+- **Fila de línea:** número formateado `987 654 321` · etiqueta del tipo (`Postpago`/`Prepago`) · plan ·
+  medidor · porcentaje · "{usados} GB de {totales} GB usados" · "{minutos} min". Si `datosTotalesGB == 0`: "Sin datos
+  incluidos" **en lugar del medidor y del porcentaje**.
+- **Formato de números** (convención es-PE, punto decimal): GB y porcentaje **siempre con 1 decimal**
+  (`18.5 GB de 40.0 GB usados`, `46.3 %`, con espacio antes de `%`); minutos enteros (`320 min`). Una sola función pura
+  de formateo, probada.
+- **Medidor:** nivel por `porcentajeDatosUsados`: `p < 70` normal · `70 ≤ p < 90` advertencia · `p ≥ 90` crítico.
   Texto `"46.3 %"`. Forma y colores según [13 §4.2](13-guia-visual.md#42-el-medidor-protagonista).
 - Angular moderno: standalone, `signal`/`computed`, `input()`, `inject()`, `@if/@for/@switch`, `OnPush`,
   `provideHttpClient(withFetch())`.
@@ -241,11 +253,11 @@ Textos de UI en **español**. Accesibilidad: landmarks (`header`, `nav`, `main`)
 
 | Componente | Pruebas obligatorias |
 |---|---|
-| ms-clientes | Dominio/servicio (existe, no existe) · `@WebMvcTest` (200, 404, 400 con ProblemDetail) · **contratos** YAML 200 y 404 (productor, Spring Cloud Contract) |
-| ms-lineas | Servicio (con y sin líneas) · `@WebMvcTest` (200, `[]`, 400) · retraso y tasa de fallo desactivables |
-| bff-consumo | Dominio: % (46.3, 70.0, 95.0, 0.0, tope 100), enmascarado · servicio con fakes (normal, degradado, 404, 503) · `@WebMvcTest` del controller · adaptador de líneas contra servidor HTTP falso (timeout → degradado en ~2 s, circuito abierto → inmediato) |
+| ms-clientes | Dominio/servicio (existe, no existe) · `@WebMvcTest` (200, 404, 400 con ProblemDetail) · **contratos** YAML 200, 404 y 400 (productor, Spring Cloud Contract) · filtro de correlación |
+| ms-lineas | Servicio (con y sin líneas) · `@WebMvcTest` (200, `[]`, 400) · retraso respeta el máximo y tasa de fallo 1.0 → 500 (aleatoriedad inyectada, pruebas deterministas) · filtro de correlación |
+| bff-consumo | Dominio: % (46.3, 70.0, 95.0, 0.0, tope 100), enmascarado · servicio con fakes (normal, degradado, 404, 503) · `@WebMvcTest` del controller (incluye 400) · adaptador de líneas contra servidor HTTP falso (timeout → degradado en ~2 s, circuito abierto → inmediato) · `X-Correlation-Id` llega a ambos servicios falsos · health `UP` con circuito abierto |
 | shell | Renderiza header y navegación · el selector cambia el query param `cliente` · página de remote no disponible |
-| mf-consumo | Barra: 3 niveles · página: OK, degradado, sin líneas, 404, error (con `HttpTestingController`) · formato del número |
+| mf-consumo | Medidor: 3 niveles y segmentos llenos (46.3→9, 70.0→14, 95.0→19) · página: OK, degradado, sin líneas, 404, error + reintentar (con `HttpTestingController`) · cambio de `cliente` vuelve a consultar · formato de número de línea y de GB/% |
 
 Comandos: `./gradlew build` (desde `backend/`) y `npx ng test --watch=false` + `npx ng build` (en cada app).
 
@@ -267,7 +279,8 @@ Comandos: `./gradlew build` (desde `backend/`) y `npx ng test --watch=false` + `
 
 Cuando algo no esté definido aquí:
 
-1. Buscar en los docs `01`–`11`. Si hay conflicto, **gana este documento**.
+1. Buscar en los docs `01`–`13`. Si hay conflicto, **gana este documento** (y en lo visual, la guía 13). Los
+   fragmentos de código de las guías `04`–`07` son **ilustrativos**: la especificación manda.
 2. Si sigue sin estar definido, elegir la opción **más simple** que respete la arquitectura hexagonal, los contratos de
    la §5 y la experiencia de la §6; preferir estándares de Spring/Angular sobre soluciones propias.
 3. **No** cambiar contratos de API, puertos, datos semilla ni textos de esta especificación. Si parece imprescindible,
@@ -289,8 +302,9 @@ la lógica.** Se sigue [The Twelve-Factor App](https://12factor.net/es/config): 
   por el código). Ej.: `SimulacionLineasProperties(Duration retrasoMaximo, double tasaFallo)`,
   `ServiciosRemotosProperties(URI msClientesUrl, URI msLineasUrl, Duration timeout)`, `CorsProperties(List<String> origenesPermitidos)`.
 - Los valores de resiliencia (timeouts, umbrales del circuit breaker) **solo** en `application.yml`, nunca en Java.
-- **Perfiles:** sin perfil = desarrollo local · `docker` = docker-compose / CI (logs JSON) · las pruebas sobrescriben con
-  `src/test/resources/application.yml` o `@TestPropertySource`.
+- **Perfiles:** sin perfil = desarrollo local · `docker` = docker-compose / CI (logs JSON) · pruebas: perfil `test` con
+  `src/test/resources/application-test.yml` + `@ActiveProfiles("test")`, o `@TestPropertySource`. **Nunca** crear
+  `src/test/resources/application.yml` (ver §12.1).
 - Sin secretos en el repo. El MVP no tiene secretos; si los hubiera irían en variables de entorno / *secrets* de GitHub.
 
 **Variables de entorno por servicio**
@@ -372,3 +386,37 @@ consumo.no-disponible=Tu consumo no está disponible en este momento. Inténtalo
 - `.editorconfig` en la raíz (UTF-8, LF, 4 espacios en Java/Kotlin, 2 en TS/HTML/SCSS/JSON/YAML).
 - Frontend: Prettier con la configuración que genera Angular CLI.
 - Sin código comentado, sin `System.out.println` ni `console.log` (salvo el `console.error` del arranque de la federación).
+
+---
+
+## 12. Trampas técnicas verificadas (leer antes de programar)
+
+Cada punto fue **comprobado en este repositorio** (classpath real o prueba). Ignorarlos produce errores de compilación o
+comportamientos incorrectos difíciles de ver.
+
+### 12.1 Backend (Spring Boot 4.2 / Spring Framework 7)
+
+| # | Trampa | Qué hacer |
+|---|---|---|
+| B1 | **Jackson 3**: el paquete es `tools.jackson.*`, no `com.fasterxml.jackson.*` (salvo `com.fasterxml.jackson.annotation.*`, que se mantiene) | Usar el `JsonMapper`/`ObjectMapper` que Boot ya configura (inyectado) desde `tools.jackson.databind`. No crear mappers a mano |
+| B2 | **`@MockBean` no existe** en Boot 4 | `@MockitoBean` (`org.springframework.test.context.bean.override.mockito`). Preferir *fakes* de los puertos |
+| B3 | **`@WebMvcTest` / `@AutoConfigureMockMvc` cambiaron de paquete** | `org.springframework.boot.webmvc.test.autoconfigure.*` (starter `spring-boot-starter-webmvc-test`, ya incluido). Opcional: `MockMvcTester` (AssertJ) |
+| B4 | **`src/test/resources/application.yml` reemplaza** (no complementa) al de `main`: se pierden puerto, `messages`, etc. | Perfil `test` (`application-test.yml` + `@ActiveProfiles("test")`) o `@TestPropertySource` |
+| B5 | La validación de `@PathVariable` con `@Pattern` (validación de métodos integrada de Spring 7) lanza **`HandlerMethodValidationException`**, que por defecto produce un 400 genérico ("Validation failure") | En el `@RestControllerAdvice` (que extiende `ResponseEntityExceptionHandler`) sobrescribir `handleHandlerMethodValidationException` y mapear al error `parametro-invalido` con el valor rechazado. Cubrirlo con prueba |
+| B6 | El `TimeLimiter` de Spring Cloud CircuitBreaker ejecuta la llamada en **otro hilo**: el **MDC no viaja** y el `X-Correlation-Id` se pierde en la llamada a ms-lineas | Capturar el `correlationId` (o `MDC.getCopyOfContextMap()`) **antes** de `cb.run(...)` y usarlo dentro del *supplier* (header explícito o restaurar el MDC). Probarlo con el servidor falso |
+| B7 | Health del circuit breaker: `management.health.circuitbreakers.enabled` es **`false` por defecto** | `true` + `resilience4j.circuitbreaker.instances.lineas.register-health-indicator: true` + `allow-health-indicator-to-fail: false` |
+| B8 | El plugin de Contract **falla sin contratos** | El esqueleto tiene `failOnNoContracts = false` temporal en ms-clientes: quitarlo al agregar los contratos |
+| B9 | `MessageSource` solo se autoconfigura si existe `messages.properties` | Crear el archivo en cada servicio que devuelva `ProblemDetail` (los 3) |
+| B10 | Stub Runner necesita `spring-cloud-test-support:5.0.2` y `reactor-core` | Ya resuelto en el esqueleto (`libs.versions.toml` y `bff-consumo/build.gradle.kts`): **no tocar** |
+
+### 12.2 Frontend (Angular 22 / Native Federation 22.3)
+
+| # | Trampa | Qué hacer |
+|---|---|---|
+| F1 | Cuando el remote se carga dentro del shell, **su `app.config.ts` no se ejecuta**: `provideHttpClient` y demás providers de la app del remote no existen | Declarar **todos** los providers del remote (`provideHttpClient(withFetch())`, `BFF_CONSUMO_URL`, `ConsumoService`) en `providers` de la ruta raíz de `CONSUMO_ROUTES` |
+| F2 | Cuando el remote se carga dentro del shell, **su `styles.scss` global no se carga** | El remote no depende de estilos globales: tokens en el `:host` de la página (guía 13 §7) y estilos en los componentes. Su `styles.scss` solo ajusta el `body` en modo standalone |
+| F3 | Native Federation envuelve los targets: `fileReplacements` y opciones de build van en el target **`esbuild`**, no en `build` | Ya resuelto en el esqueleto: no mover |
+| F4 | `ng test` con el builder de federación | Ya resuelto: `test.options.buildTarget = <app>:esbuild:development` |
+| F5 | Apps **zoneless**: los cambios asíncronos no se detectan solos en pruebas | `await fixture.whenStable()` tras `flush()` de `HttpTestingController`; estado en signals |
+| F6 | Vitest: `describe`/`it`/`expect` son globales, pero `vi` (mocks/espías) se importa de `vitest` | `import { vi } from 'vitest'` cuando se necesite |
+| F7 | `federation.config.mjs` ya expone `./routes` y `shared` está definido | No modificarlo |
