@@ -11,5 +11,8 @@ indent_size = 2
 [*.{java,kt,kts,gradle}]
 indent_size = 4
 
+[*.ts]
+quote_type = single
+
 [*.md]
 trim_trailing_whitespace = false

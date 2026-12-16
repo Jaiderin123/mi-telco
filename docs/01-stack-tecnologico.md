@@ -19,7 +19,7 @@
 | Pieza | Versión | Por qué |
 |---|---|---|
 | Java | **25** (LTS) | Records, sealed interfaces, pattern matching en `switch`, virtual threads |
-| Build | **Gradle 9.9.4** + Kotlin DSL (`build.gradle.kts`), multi-proyecto | Builds incrementales y con caché; un solo `./gradlew build` para los 3 servicios. Plugins: `org.springframework.boot` 4.2.0 + `io.spring.dependency-management` 1.1.7 |
+| Build | **Gradle 9.9.4** + Kotlin DSL (`build.gradle.kts`), multi-proyecto, versiones en `gradle/libs.versions.toml` | Builds incrementales y con caché; un solo `./gradlew build` para los 3 servicios. Plugins: `org.springframework.boot` 4.2.0 + `io.spring.dependency-management` 1.1.7 |
 | Spring Boot | **4.2.0** | Última estable; versión por defecto en start.spring.io; soporta Java 17–27 |
 | Spring Framework | 7.x (viene con Boot 4.2) | `RestClient`, `ProblemDetail`, API versioning, resiliencia nativa (`@Retryable`, `@ConcurrencyLimit`) |
 | Spring Cloud (BOM) | **2026.0.0** | Compatible con Boot `>=4.2.0-M1 <4.3.0-M1` (según start.spring.io) |

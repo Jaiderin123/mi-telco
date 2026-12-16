@@ -32,7 +32,13 @@ rm -rf */gradlew */gradlew.bat */gradle */settings.gradle.kts
 printf 'rootProject.name = "backend"\ninclude("ms-clientes", "ms-lineas", "bff-consumo")\n' > settings.gradle.kts
 ```
 
-`build.gradle.kts` que genera Initializr (verificado, base de los 3 servicios):
+> ✅ Implementado en el repo. Las **versiones están centralizadas** en un *version catalog*: `backend/gradle/libs.versions.toml`
+> (Boot, Spring Cloud, Contract, springdoc y el fijado de `spring-cloud-test-support`). Los `build.gradle.kts` usan
+> `alias(libs.plugins.spring.boot)` y `libs.springdoc.webmvc.ui`; para cambiar una versión se toca **un solo archivo**.
+> Además: `gradle.properties` activa build paralelo y caché, y `application.yml` + `application-docker.yml` (logs ECS)
+> son la base común de los 3 servicios.
+
+`build.gradle.kts` que genera Initializr (referencia; en el repo las versiones vienen del catálogo):
 
 ```kotlin
 plugins {

@@ -1,0 +1,26 @@
+# Configuración base de bff-consumo. Variables de entorno: docs/12-especificacion.md §11.1
+server:
+  port: ${SERVER_PORT:8081}
+
+spring:
+  application:
+    name: bff-consumo
+  threads:
+    virtual:
+      enabled: true
+  mvc:
+    problemdetails:
+      enabled: true
+  messages:
+    basename: messages
+    fallback-to-system-locale: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,circuitbreakers
+
+logging:
+  level:
+    com.mitelco: ${LOG_LEVEL_APP:INFO}

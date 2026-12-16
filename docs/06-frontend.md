@@ -27,7 +27,8 @@ cd shell         && ng add @angular-architects/native-federation@22.3.1 --projec
 cd ../mf-consumo && ng add @angular-architects/native-federation@22.3.1 --project mf-consumo --port 4201 --type remote       --skip-confirmation
 ```
 
-> ✅ Validado en el paso 0 ([10](10-hallazgos-paso-0.md)). `ng new` en Angular 22 ya trae **Vitest 5**, **zoneless** y TypeScript 6.0.
+> ✅ Validado en el paso 0 y aplicado en el repo ([10](10-hallazgos-paso-0.md)). Tras `ng generate environments`, mover
+> los `fileReplacements` del target `build` al target **`esbuild`** (si no, no se aplican). `ng new` en Angular 22 ya trae **Vitest 5**, **zoneless** y TypeScript 6.0.
 
 El schematic (verificado con la 22.3.1):
 - Crea **`federation.config.mjs`** (ESM), `tsconfig.federation.json`, `src/bootstrap.ts` y, en el host, `public/federation.manifest.json`.
