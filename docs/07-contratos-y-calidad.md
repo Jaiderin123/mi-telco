@@ -163,7 +163,7 @@ tasks.test {
 @AutoConfigureStubRunner(
     ids = "com.mitelco:ms-clientes:+:stubs:9101",      // groupId:artifactId:versión:clasificador:puerto
     stubsMode = StubRunnerProperties.StubsMode.LOCAL)  // lo busca en ~/.m2
-@TestPropertySource(properties = "app.ms-clientes.url=http://localhost:9101")
+@TestPropertySource(properties = "app.servicios.ms-clientes-url=http://localhost:9101")
 class ClientesRestAdapterContractTest {
     @Autowired ClientesPort clientesPort;
 

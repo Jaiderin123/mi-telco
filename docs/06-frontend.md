@@ -282,8 +282,7 @@ Correr: `ng test` (interactivo) o `ng test --watch=false` (CI).
 
 ## 7. Consideraciones de diseño
 
-- **URL del BFF por ambiente:** ponerla en un archivo de config cargado en runtime (igual que el manifest) en lugar de
-  recompilar. Para la práctica, una constante basta.
+- **URL del BFF por ambiente y textos de UI:** ver [12 §11.5–11.6](12-especificacion.md#115-frontend-configuración): `environment.*.ts` + `InjectionToken`, y textos centralizados en `src/app/textos.ts`.
 - **Compartir estado entre MFs:** evitarlo. Preferir la URL (`/consumo?cliente=1`), eventos del navegador o un servicio
   *singleton* compartido solo si es imprescindible.
 - **Versionado:** si shell y remote usan versiones incompatibles de Angular compartido, la carga falla o se duplica

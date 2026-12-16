@@ -164,12 +164,17 @@ Respuesta (`Content-Type: application/problem+json`):
 ## 5. BFF: `RestClient` con timeouts
 
 ```java
+// infrastructure/config/ServiciosRemotosProperties.java — configuración tipada (nada de @Value disperso)
+@Validated
+@ConfigurationProperties(prefix = "app.servicios")
+public record ServiciosRemotosProperties(@NotNull URI msClientesUrl, @NotNull URI msLineasUrl, @NotNull Duration timeout) {}
+
 // infrastructure/config/RestClientConfig.java
 @Bean
-RestClient lineasRestClient(RestClient.Builder builder, @Value("${app.ms-lineas.url}") String url) {
+RestClient lineasRestClient(RestClient.Builder builder, ServiciosRemotosProperties props) {
     var factory = new JdkClientHttpRequestFactory();
-    factory.setReadTimeout(Duration.ofSeconds(2));           // defensa a nivel HTTP
-    return builder.baseUrl(url).requestFactory(factory).build();
+    factory.setReadTimeout(props.timeout());                 // defensa a nivel HTTP (HTTP_TIMEOUT)
+    return builder.clone().baseUrl(props.msLineasUrl().toString()).requestFactory(factory).build();
 }
 ```
 
@@ -207,7 +212,7 @@ resilience4j:
   timelimiter:
     instances:
       lineas:
-        timeout-duration: 2s          # requisito: timeout de 2 s
+        timeout-duration: ${LINEAS_TIMEOUT:2s}   # requisito: timeout de 2 s
         cancel-running-future: true
   circuitbreaker:
     instances:
@@ -256,16 +261,23 @@ implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.3.0")
 
 ## 8. Configuración (`application.yml` del BFF)
 
+> 📌 Reglas obligatorias de configuración, mensajes (`messages.properties`), datos semilla en JSON y logs: ver
+> [12 §11](12-especificacion.md#11-configuración-mensajes-y-buenas-prácticas-obligatorio). El ejemplo de abajo es ilustrativo.
+
 ```yaml
-server.port: 8081
+server.port: ${SERVER_PORT:8081}
 spring:
   application.name: bff-consumo
   threads.virtual.enabled: true
   mvc.problemdetails.enabled: true
+  messages.basename: messages
 app:
-  ms-clientes.url: ${MS_CLIENTES_URL:http://localhost:9001}
-  ms-lineas.url:   ${MS_LINEAS_URL:http://localhost:9002}
-  cors.allowed-origins: http://localhost:4200,http://localhost:4201
+  servicios:
+    ms-clientes-url: ${MS_CLIENTES_URL:http://localhost:9001}
+    ms-lineas-url:   ${MS_LINEAS_URL:http://localhost:9002}
+    timeout:         ${HTTP_TIMEOUT:2s}
+  cors.origenes-permitidos: ${CORS_ORIGENES_PERMITIDOS:http://localhost:4200,http://localhost:4201}
+  errores.base-uri: https://mitelco.dev/errores/
 management.endpoints.web.exposure.include: health,info,metrics,circuitbreakers
 ```
 

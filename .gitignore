@@ -21,6 +21,7 @@ coverage/
 # Secretos
 .env
 .env.*
+!.env.example
 
 # Notas locales
 docs/privado/

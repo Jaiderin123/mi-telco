@@ -1,7 +1,7 @@
 # 12 · Especificación funcional y técnica (fuente única de verdad)
 
 > Este documento **manda** sobre cualquier otro cuando haya diferencias. Todo lo que no esté aquí se decide con la
-> política de la §10. Versión de la especificación: **1.0** (MVP "Mi consumo").
+> política de la §10. Las reglas de configuración y mensajes de la §11 son **obligatorias** en todos los componentes. Versión de la especificación: **1.0** (MVP "Mi consumo").
 
 ---
 
@@ -125,8 +125,8 @@ Errores: `400`, `404`.
 
 | Propiedad | Default | En pruebas | Efecto |
 |---|---|---|---|
-| `app.lineas.retraso-maximo-ms` | `4000` | `0` | Retraso aleatorio uniforme entre 0 y este valor en cada llamada |
-| `app.lineas.tasa-fallo` | `0.0` | `0.0` | Probabilidad (0–1) de responder `500` `error-interno` (para demostrar el circuit breaker) |
+| `app.lineas.retraso-maximo` (env `LINEAS_RETRASO_MAXIMO`) | `4s` | `0s` | Retraso aleatorio uniforme entre 0 y este valor en cada llamada |
+| `app.lineas.tasa-fallo` (env `LINEAS_TASA_FALLO`) | `0.0` | `0.0` | Probabilidad (0–1) de responder `500` `error-interno` (para demostrar el circuit breaker) |
 
 ### 5.3 `bff-consumo` — `GET /bff/consumo/{clienteId}`
 
@@ -172,7 +172,7 @@ circuit breaker `lineas` (COUNT_BASED 10, mínimo 5, umbral 50 %, lentitud ≥ 2
 **Correlación:** el BFF lee `X-Correlation-Id` de la petición (o genera un UUID), lo pone en el MDC de logs, lo propaga
 a ambos microservicios y lo devuelve en la respuesta.
 
-**CORS:** permitir `GET` desde `http://localhost:4200` y `http://localhost:4201` (configurable `app.cors.allowed-origins`).
+**CORS:** permitir `GET` desde `http://localhost:4200` y `http://localhost:4201` (configurable, env `CORS_ORIGENES_PERMITIDOS`).
 
 ---
 
@@ -257,6 +257,7 @@ Comandos: `./gradlew build` (desde `backend/`) y `npx ng test --watch=false` + `
 - [ ] Pruebas de la §8 en verde; build sin errores.
 - [ ] Swagger UI muestra el endpoint con sus errores (backend).
 - [ ] Sin código muerto, sin `TODO` sin explicar, sin secretos, sin datos fuera de la semilla.
+- [ ] **Nada quemado en código:** configuración por variables de entorno, textos y mensajes en archivos centralizados, datos semilla en archivos de recursos (§11).
 - [ ] Commits con Conventional Commits ([11](11-gitflow.md)) en su rama `feature/*`.
 - [ ] Lista de **decisiones tomadas** fuera de la especificación (§10), para incluirla en la descripción del PR.
 
@@ -272,3 +273,102 @@ Cuando algo no esté definido aquí:
 3. **No** cambiar contratos de API, puertos, datos semilla ni textos de esta especificación. Si parece imprescindible,
    no improvisar: reportarlo como bloqueo.
 4. Registrar cada decisión (qué, alternativas, por qué) en la lista de decisiones del PR.
+
+---
+
+## 11. Configuración, mensajes y buenas prácticas (obligatorio)
+
+Principio: **ningún valor que pueda cambiar entre ambientes, ni ningún texto que vea un usuario, se escribe dentro de
+la lógica.** Se sigue [The Twelve-Factor App](https://12factor.net/es/config): la configuración vive en el entorno.
+
+### 11.1 Backend: configuración
+
+- Todo en `src/main/resources/application.yml`, con **placeholders a variables de entorno y valor por defecto para
+  desarrollo local**: `server.port: ${SERVER_PORT:9001}`.
+- Leer configuración propia con **`@ConfigurationProperties` sobre `record`** + `@Validated` (nunca `@Value` disperso
+  por el código). Ej.: `SimulacionLineasProperties(Duration retrasoMaximo, double tasaFallo)`,
+  `ServiciosRemotosProperties(URI msClientesUrl, URI msLineasUrl, Duration timeout)`, `CorsProperties(List<String> origenesPermitidos)`.
+- Los valores de resiliencia (timeouts, umbrales del circuit breaker) **solo** en `application.yml`, nunca en Java.
+- **Perfiles:** sin perfil = desarrollo local · `docker` = docker-compose / CI (logs JSON) · las pruebas sobrescriben con
+  `src/test/resources/application.yml` o `@TestPropertySource`.
+- Sin secretos en el repo. El MVP no tiene secretos; si los hubiera irían en variables de entorno / *secrets* de GitHub.
+
+**Variables de entorno por servicio**
+
+| Servicio | Variable | Default (local) | Uso |
+|---|---|---|---|
+| todos | `SPRING_PROFILES_ACTIVE` | *(vacío)* | `docker` en contenedores |
+| todos | `LOG_LEVEL_APP` | `INFO` | Nivel de log del paquete `com.mitelco` |
+| ms-clientes | `SERVER_PORT` | `9001` | Puerto |
+| ms-lineas | `SERVER_PORT` | `9002` | Puerto |
+| ms-lineas | `LINEAS_RETRASO_MAXIMO` | `4s` | Retraso aleatorio máximo (`Duration`) |
+| ms-lineas | `LINEAS_TASA_FALLO` | `0.0` | Probabilidad de responder 500 |
+| bff-consumo | `SERVER_PORT` | `8081` | Puerto |
+| bff-consumo | `MS_CLIENTES_URL` | `http://localhost:9001` | URL base de ms-clientes |
+| bff-consumo | `MS_LINEAS_URL` | `http://localhost:9002` | URL base de ms-lineas |
+| bff-consumo | `HTTP_TIMEOUT` | `2s` | `readTimeout` de ambos clientes HTTP |
+| bff-consumo | `LINEAS_TIMEOUT` | `2s` | TimeLimiter del circuit breaker `lineas` |
+| bff-consumo | `CORS_ORIGENES_PERMITIDOS` | `http://localhost:4200,http://localhost:4201` | Orígenes CORS |
+
+- En la raíz del repo, **`.env.example`** documenta todas las variables (se versiona); `.env` real **no** se versiona.
+  docker-compose lee de ahí.
+
+### 11.2 Backend: mensajes y textos
+
+- **Todos** los textos para el usuario y los de `ProblemDetail` en `src/main/resources/messages.properties`
+  (español, `spring.messages.basename=messages`, `spring.messages.fallback-to-system-locale=false`, locale por defecto `es`).
+  Se resuelven con `MessageSource` en el adaptador de entrada (el dominio no conoce `MessageSource`).
+- Claves con el formato `error.<tipo>.titulo` / `error.<tipo>.detalle` y `<funcionalidad>.<mensaje>`:
+
+```properties
+error.parametro-invalido.titulo=Parámetro inválido
+error.parametro-invalido.detalle=El id ''{0}'' no es válido: debe ser numérico
+error.cliente-no-encontrado.titulo=Cliente no encontrado
+error.cliente-no-encontrado.detalle=No existe el cliente {0}
+error.servicio-no-disponible.titulo=Servicio no disponible
+error.servicio-no-disponible.detalle=No pudimos obtener los datos del cliente. Inténtalo más tarde.
+error.error-interno.titulo=Error interno
+error.error-interno.detalle=Ocurrió un error inesperado.
+consumo.no-disponible=Tu consumo no está disponible en este momento. Inténtalo en unos minutos.
+```
+
+- La URI base de los `type` de error es configuración (`app.errores.base-uri: https://mitelco.dev/errores/`); los tipos
+  se modelan como un `enum` (`TipoError.CLIENTE_NO_ENCONTRADO` → slug `cliente-no-encontrado`), no como strings sueltos.
+- Los mensajes de **log** son técnicos (inglés o español, consistentes) y pueden estar en el código, pero **parametrizados**
+  (`log.warn("ms-lineas no disponible clienteId={} causa={}", id, causa)`), nunca concatenados.
+
+### 11.3 Backend: datos semilla
+
+- Los datos de la §4 viven en **`src/main/resources/data/*.json`** (`clientes.json`, `lineas.json`) y el adaptador de
+  salida en memoria los carga al arrancar (Jackson). No se escriben listas de datos dentro de clases Java.
+
+### 11.4 Backend: logs
+
+- Patrón de consola en local con `correlationId`; con perfil `docker`: `logging.structured.format.console: ecs`
+  (JSON, incluye automáticamente el MDC → `correlationId`). `logging.level.com.mitelco: ${LOG_LEVEL_APP:INFO}`.
+
+### 11.5 Frontend: configuración
+
+- URL del BFF y demás valores por ambiente en **`src/environments/environment.ts`** (producción) y
+  **`environment.development.ts`** (`ng serve`), con `fileReplacements` en `angular.json`. Se inyectan en la app
+  mediante `InjectionToken` (`BFF_CONSUMO_URL` se provee con `environment.bffConsumoUrl`). Ningún componente ni servicio
+  importa `environment` directamente salvo el archivo de providers.
+- En Docker, la imagen del frontend recibe la URL como `ARG`/variable en el build. (Configuración *en runtime* con un
+  `config.json` servido por nginx queda como mejora futura.)
+
+### 11.6 Frontend: textos y catálogos
+
+- Todos los textos de UI en un archivo central **por aplicación**, tipado y de solo lectura:
+  `src/app/textos.ts` → `export const TEXTOS = { consumo: { cargando: 'Cargando tu consumo…', ... } } as const;`
+  Los textos con variables son funciones: `` saludo: (nombre: string) => `Hola, ${nombre}` ``.
+- Catálogos y valores de negocio en archivos de configuración propios, no en plantillas: lista de clientes de
+  demostración del shell (`src/app/config/clientes-demo.ts`), umbrales de la barra (`70`, `90`) en
+  `src/app/consumo/consumo.config.ts`, rutas como constantes.
+- Colores y espaciados solo como variables CSS (`:root`) definidas en `styles.scss`; los componentes no usan colores literales.
+- (Angular i18n con `$localize` queda como mejora futura; el archivo central facilita migrar.)
+
+### 11.7 Calidad y estilo de código
+
+- `.editorconfig` en la raíz (UTF-8, LF, 4 espacios en Java/Kotlin, 2 en TS/HTML/SCSS/JSON/YAML).
+- Frontend: Prettier con la configuración que genera Angular CLI.
+- Sin código comentado, sin `System.out.println` ni `console.log` (salvo el `console.error` del arranque de la federación).
