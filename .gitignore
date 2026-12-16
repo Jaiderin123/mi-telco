@@ -1,0 +1,26 @@
+# Configuración local del IDE (no se versiona)
+.claude/
+CLAUDE.md
+.idea/
+.vscode/
+*.iml
+.DS_Store
+
+# Backend (Gradle)
+.gradle/
+**/build/
+!**/src/**/build/
+*.log
+
+# Frontend (Angular)
+node_modules/
+dist/
+.angular/
+coverage/
+
+# Secretos
+.env
+.env.*
+
+# Notas locales
+docs/privado/
