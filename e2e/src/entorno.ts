@@ -100,3 +100,35 @@ export async function esperarUrl(url: string, tiempoMaximoMs = 60_000): Promise<
   }
   throw new Error(`La URL ${url} no respondió en ${tiempoMaximoMs} ms`);
 }
+
+/**
+ * Espera a que el BFF vuelva a responder consumo normal (`consumoDisponible === true`) **y** a que el
+ * circuit breaker `lineas` esté en `CLOSED`. No basta con una respuesta normal: en `HALF_OPEN` el circuito
+ * solo admite unas pocas llamadas de prueba y rechaza (degrada) las demás, lo que haría fallar a las pruebas
+ * que se ejecuten después en paralelo. Cada consulta de consumo impulsa la transición HALF_OPEN → CLOSED.
+ */
+export async function esperarConsumoNormal(
+  urlBff = URLS.bff,
+  tiempoMaximoMs = 60_000,
+): Promise<void> {
+  const inicio = Date.now();
+  let ultimoEstado = 'desconocido';
+  while (Date.now() - inicio < tiempoMaximoMs) {
+    try {
+      const consumo = await fetch(`${urlBff}/bff/consumo/1`);
+      const cuerpo = (await consumo.json()) as { consumoDisponible?: boolean };
+      const circuitos = await fetch(`${urlBff}/actuator/circuitbreakers`);
+      const estado = (await circuitos.json()) as {
+        circuitBreakers?: Record<string, { state?: string }>;
+      };
+      ultimoEstado = estado.circuitBreakers?.lineas?.state ?? 'desconocido';
+      if (cuerpo.consumoDisponible === true && ultimoEstado === 'CLOSED') return;
+    } catch {
+      // Aún no disponible; se reintenta.
+    }
+    await new Promise((resolver) => setTimeout(resolver, 1000));
+  }
+  throw new Error(
+    `El BFF no volvió a consumo normal con el circuito CLOSED en ${tiempoMaximoMs} ms (estado: ${ultimoEstado})`,
+  );
+}
