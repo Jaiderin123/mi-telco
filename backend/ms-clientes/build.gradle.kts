@@ -43,8 +43,6 @@ dependencyManagement {
 contracts {
     testFramework = TestFramework.JUNIT5
     baseClassForTests = "com.mitelco.msclientes.ContractBaseTest"
-    // TEMPORAL (esqueleto sin contratos aún): quitar esta línea al agregar los contratos de la §8 de la especificación
-    failOnNoContracts = false
 }
 
 // Publica el jar de la app + el jar de stubs (consumido por bff-consumo con Stub Runner)
