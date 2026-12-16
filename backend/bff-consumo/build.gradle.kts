@@ -46,3 +46,13 @@ dependencyManagement {
 tasks.withType<Test> {
     useJUnitPlatform()
 }
+
+// El consumidor prueba contra los stubs del productor: ms-clientes los publica en ~/.m2 antes de las pruebas
+tasks.test {
+    dependsOn(":ms-clientes:publishToMavenLocal")
+    // Los stubs viven fuera del build (~/.m2): se declaran los contratos del productor como entrada para que
+    // Gradle (y su caché) vuelva a ejecutar estas pruebas cuando el contrato cambie
+    inputs.dir(project(":ms-clientes").projectDir.resolve("src/contractTest/resources/contracts"))
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+        .withPropertyName("contratosMsClientes")
+}
