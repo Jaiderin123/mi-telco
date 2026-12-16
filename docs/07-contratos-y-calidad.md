@@ -47,7 +47,7 @@ response:
     id: "1"
     nombre: "Ana Quispe"
     documento: "45879632"
-    email: "ana.quispe@mail.com"
+    email: "ana.quispe@mitelco.dev"
   matchers:
     body:
       - path: $.documento
@@ -121,7 +121,7 @@ public abstract class ContractBaseTest {
     @BeforeEach
     void setup() {
         ObtenerClienteUseCase fake = id -> switch (id) {
-            case "1" -> new Cliente("1", "Ana Quispe", "45879632", "ana.quispe@mail.com");
+            case "1" -> new Cliente("1", "Ana Quispe", "45879632", "ana.quispe@mitelco.dev");
             default  -> throw new ClienteNoEncontradoException(id);
         };
         RestAssuredMockMvc.standaloneSetup(
@@ -163,7 +163,7 @@ tasks.test {
 @AutoConfigureStubRunner(
     ids = "com.mitelco:ms-clientes:+:stubs:9101",      // groupId:artifactId:versión:clasificador:puerto
     stubsMode = StubRunnerProperties.StubsMode.LOCAL)  // lo busca en ~/.m2
-@TestPropertySource(properties = "app.ms-clientes.url=http://localhost:9101")
+@TestPropertySource(properties = "app.servicios.ms-clientes-url=http://localhost:9101")
 class ClientesRestAdapterContractTest {
     @Autowired ClientesPort clientesPort;
 

@@ -18,6 +18,7 @@ en Java 25 con arquitectura hexagonal, resiliencia, contratos OpenAPI, pruebas d
 | 09 | [Plan de trabajo](09-plan-de-trabajo.md) | Pasos en orden de prioridad, con checklist, riesgos y guion de demo |
 | 10 | [Hallazgos del paso 0](10-hallazgos-paso-0.md) | Spike de versiones: qué funcionó, qué falló y cómo se resolvió |
 | 11 | [GitFlow](11-gitflow.md) | Ramas, commits, versionado, PRs y cómo se conectan con los ambientes |
+| 12 | [Especificación](12-especificacion.md) | **Fuente única de verdad**: negocio, datos semilla, contratos exactos, UI, pruebas y DoD |
 
 ## Orden de lectura sugerido
 

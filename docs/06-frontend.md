@@ -123,7 +123,7 @@ pero la ruta queda **en blanco y sin mensaje**. Por eso hay que capturar el erro
 ```ts
 // consumo.model.ts — espejo del contrato del BFF
 export interface ConsumoCliente {
-  cliente: { id: string; nombre: string; documento: string };
+  cliente: { id: string; nombre: string; documentoEnmascarado: string };
   consumoDisponible: boolean;
   mensaje: string | null;
   lineas: LineaConsumo[];
@@ -179,7 +179,7 @@ export class ConsumoPage {
   @case ('ok') {
     @if (consumo(); as c) {
       <h2>Hola, {{ c.cliente.nombre }}</h2>
-      <small>DNI {{ c.cliente.documento }}</small>
+      <small>Documento {{ c.cliente.documentoEnmascarado }}</small>
 
       @if (!c.consumoDisponible) {
         <div class="aviso" role="status">⚠️ {{ c.mensaje }}</div>
@@ -255,7 +255,7 @@ describe('ConsumoPage', () => {
   it('muestra el aviso cuando el consumo no está disponible', async () => {
     const fixture = TestBed.createComponent(ConsumoPage);
     http.expectOne('http://localhost:8081/bff/consumo/1').flush({
-      cliente: { id: '1', nombre: 'Ana Quispe', documento: '45879632' },
+      cliente: { id: '1', nombre: 'Ana Quispe', documentoEnmascarado: '****9632' },
       consumoDisponible: false,
       mensaje: 'Tu consumo no está disponible en este momento.',
       lineas: [],
@@ -282,8 +282,7 @@ Correr: `ng test` (interactivo) o `ng test --watch=false` (CI).
 
 ## 7. Consideraciones de diseño
 
-- **URL del BFF por ambiente:** ponerla en un archivo de config cargado en runtime (igual que el manifest) en lugar de
-  recompilar. Para la práctica, una constante basta.
+- **URL del BFF por ambiente y textos de UI:** ver [12 §11.5–11.6](12-especificacion.md#115-frontend-configuración): `environment.*.ts` + `InjectionToken`, y textos centralizados en `src/app/textos.ts`.
 - **Compartir estado entre MFs:** evitarlo. Preferir la URL (`/consumo?cliente=1`), eventos del navegador o un servicio
   *singleton* compartido solo si es imprescindible.
 - **Versionado:** si shell y remote usan versiones incompatibles de Angular compartido, la carga falla o se duplica
