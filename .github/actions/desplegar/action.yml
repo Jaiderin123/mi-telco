@@ -1,0 +1,47 @@
+name: Desplegar con docker compose
+description: >
+  Descarga las imágenes publicadas de una versión, levanta el entorno completo con docker compose,
+  ejecuta las pruebas de humo y lo apaga al terminar. El "servidor" es el propio runner (docs/08 §2b).
+
+inputs:
+  version:
+    description: Etiqueta de las imágenes a desplegar (SHA del commit o vX.Y.Z)
+    required: true
+  token:
+    description: Token con permiso de lectura de paquetes para iniciar sesión en GHCR
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Preparar el registro de imágenes
+      shell: bash
+      run: |
+        propietario="${GITHUB_REPOSITORY_OWNER,,}"   # GHCR exige minúsculas
+        echo "REGISTRY=ghcr.io/${propietario}" >> "$GITHUB_ENV"
+        echo "VERSION=${{ inputs.version }}" >> "$GITHUB_ENV"
+        echo "COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml" >> "$GITHUB_ENV"
+
+    - name: Iniciar sesión en GHCR
+      shell: bash
+      run: echo "${{ inputs.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+    - name: Levantar el entorno con las imágenes de la versión
+      shell: bash
+      run: |
+        docker compose pull
+        docker compose up -d --no-build --wait --wait-timeout 240
+
+    - name: Pruebas de humo
+      shell: bash
+      run: ./scripts/smoke-test.sh
+
+    - name: Registros de los contenedores (solo si algo falló)
+      if: failure()
+      shell: bash
+      run: docker compose ps -a && docker compose logs --no-color --tail 100
+
+    - name: Apagar el entorno
+      if: always()
+      shell: bash
+      run: docker compose down -v
