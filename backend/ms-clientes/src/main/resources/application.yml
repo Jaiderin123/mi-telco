@@ -21,6 +21,18 @@ management:
       exposure:
         include: health,info,metrics
 
+app:
+  errores:
+    base-uri: https://mitelco.dev/errores/
+  clientes:
+    datos-semilla: classpath:data/clientes.json
+  documentacion:
+    titulo: MiTelco · ms-clientes
+    version: 0.1.0
+    descripcion: Consulta de clientes de MiTelco
+
 logging:
+  pattern:
+    correlation: "[%X{correlationId:-}] "
   level:
     com.mitelco: ${LOG_LEVEL_APP:INFO}
