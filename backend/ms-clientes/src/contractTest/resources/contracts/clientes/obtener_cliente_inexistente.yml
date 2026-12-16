@@ -1,0 +1,14 @@
+description: Devuelve 404 con ProblemDetail cuando el cliente no existe
+request:
+  method: GET
+  url: /clientes/99
+response:
+  status: 404
+  headers:
+    Content-Type: application/problem+json
+  body:
+    type: "https://mitelco.dev/errores/cliente-no-encontrado"
+    title: "Cliente no encontrado"
+    status: 404
+    detail: "No existe el cliente 99"
+    instance: "/clientes/99"
