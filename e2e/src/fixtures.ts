@@ -7,8 +7,11 @@ import { expect, test as base } from '@playwright/test';
  */
 
 export interface OpcionesFixture {
-  /** Patrones (cadena o regex) que permiten un error esperado en la prueba. */
-  permitirErrores?: Array<string | RegExp>;
+  /**
+   * Regex o cadena que permite un error esperado en la prueba. Para varios patrones
+   * se combinan con `|` (p. ej. `/a|b/`). Se pasa con `test.use({ permitirErrores: ... })`.
+   */
+  permitirErrores?: string | RegExp;
 }
 
 type Fixture = OpcionesFixture & { sinErrores: void };
@@ -16,8 +19,11 @@ type Fixture = OpcionesFixture & { sinErrores: void };
 /** Dominios de la fuente tipográfica; se abortan para no depender de internet (hermetismo, §8). */
 const FUENTE = /fonts\.(googleapis|gstatic)\.com/;
 
+/** Nada por defecto: sin `permitirErrores` no se permite ningún error. */
+const SIN_PERMISOS = /(?!)/;
+
 export const test = base.extend<Fixture>({
-  permitirErrores: [[], { option: true }],
+  permitirErrores: [undefined, { option: true }],
 
   sinErrores: [
     async ({ page, permitirErrores }, use) => {
@@ -30,9 +36,11 @@ export const test = base.extend<Fixture>({
 
       page.on('console', (mensaje) => {
         if (mensaje.type() !== 'error') return;
-        // La fuente abortada deja este mensaje en consola; no es un fallo de la aplicación.
-        if (mensaje.text() === 'Failed to load resource: net::ERR_FAILED') return;
-        errores.push(`consola: ${mensaje.text()}`);
+        const texto = mensaje.text();
+        // La fuente abortada deja estos mensajes en consola; no son fallos de la aplicación.
+        if (texto === 'Failed to load resource: net::ERR_FAILED') return;
+        if (texto === 'Failed to load resource: net::ERR_ABORTED') return;
+        errores.push(`consola: ${texto}`);
       });
 
       page.on('response', (respuesta) => {
@@ -42,6 +50,8 @@ export const test = base.extend<Fixture>({
       });
 
       page.on('requestfailed', (peticion) => {
+        // Las peticiones abortadas por navegación SPA o switchMap no son fallos reales.
+        if (peticion.failure()?.errorText === 'net::ERR_ABORTED') return;
         if (!FUENTE.test(peticion.url())) {
           errores.push(`petición fallida: ${peticion.url()}`);
         }
@@ -49,13 +59,11 @@ export const test = base.extend<Fixture>({
 
       await use();
 
-      const permitidos = permitirErrores ?? [];
-      const noPermitidos = errores.filter(
-        (error) =>
-          !permitidos.some((patron) =>
-            typeof patron === 'string' ? error.includes(patron) : patron.test(error),
-          ),
-      );
+      const permitido = permitirErrores ?? SIN_PERMISOS;
+      const esPermitido = (error: string): boolean =>
+        typeof permitido === 'string' ? error.includes(permitido) : permitido.test(error);
+
+      const noPermitidos = errores.filter((error) => !esPermitido(error));
 
       expect(noPermitidos, `Errores no permitidos:\n${noPermitidos.join('\n')}`).toEqual([]);
     },

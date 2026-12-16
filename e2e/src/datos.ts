@@ -206,16 +206,3 @@ export const DETALLE_SERVICIO_NO_DISPONIBLE =
 export const CABECERA_CORRELACION = 'x-correlation-id';
 
 export const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/**
- * Errores de consola/red esperados en casos concretos (guía §8). Se pasan a la fixture
- * mediante `permitirErrores`. Los de fuente tipográfica ya los excluye la propia fixture.
- */
-export const ERRORES_ESPERADOS = {
-  /** La petición 404 del cliente inexistente deja esta línea en consola. */
-  recurso404: /the server responded with a status of 404/,
-  recurso400: /the server responded with a status of 400/,
-  recurso503: /the server responded with a status of 503/,
-  /** Fallo de red simulado (route.abort) al BFF. */
-  redFallida: /net::ERR_FAILED/,
-} as const;
