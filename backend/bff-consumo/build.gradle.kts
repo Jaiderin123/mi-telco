@@ -20,6 +20,7 @@ repositories {
 dependencies {
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
     implementation("org.springframework.boot:spring-boot-starter-validation")
+    implementation("org.springframework.boot:spring-boot-starter-restclient") // autoconfigura RestClient.Builder (en Boot 4 ya no viene con webmvc)
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation(libs.springdoc.webmvc.ui)
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
