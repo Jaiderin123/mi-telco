@@ -1,0 +1,135 @@
+name: CD
+
+# develop → imágenes + despliegue a staging · tag vX.Y.Z → imágenes + despliegue a producción (con aprobación)
+# Rollback: ejecutar manualmente este workflow sobre un tag v* indicando la versión a restaurar.
+on:
+  push:
+    branches: [develop]
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Versión ya publicada que se desplegará en producción (p. ej. v0.1.0)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+# Los despliegues de un mismo ref se encolan: nunca se cancela uno que está en curso
+concurrency:
+  group: cd-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    if: ${{ github.event_name == 'push' }}
+    uses: ./.github/workflows/ci.yml
+
+  # Se construye una sola vez: la imagen que se prueba en staging es la que se promueve a producción
+  build-images:
+    name: imagen ${{ matrix.nombre }}
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - { nombre: ms-clientes, contexto: backend, archivo: backend/Dockerfile, argumento: SERVICE }
+          - { nombre: ms-lineas, contexto: backend, archivo: backend/Dockerfile, argumento: SERVICE }
+          - { nombre: bff-consumo, contexto: backend, archivo: backend/Dockerfile, argumento: SERVICE }
+          - { nombre: shell, contexto: frontend, archivo: frontend/Dockerfile, argumento: APP }
+          - { nombre: mf-consumo, contexto: frontend, archivo: frontend/Dockerfile, argumento: APP }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Calcular etiquetas de la imagen
+        id: etiquetas
+        run: |
+          imagen="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/mi-telco-${{ matrix.nombre }}"   # GHCR exige minúsculas
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            etiquetas="${imagen}:${GITHUB_REF_NAME},${imagen}:latest,${imagen}:${GITHUB_SHA}"
+          else
+            etiquetas="${imagen}:develop,${imagen}:${GITHUB_SHA}"
+          fi
+          echo "lista=${etiquetas}" >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.contexto }}
+          file: ${{ matrix.archivo }}
+          build-args: ${{ matrix.argumento }}=${{ matrix.nombre }}
+          push: true
+          tags: ${{ steps.etiquetas.outputs.lista }}
+          cache-from: type=gha,scope=${{ matrix.nombre }}
+          cache-to: type=gha,scope=${{ matrix.nombre }},mode=max
+
+  deploy-staging:
+    needs: build-images
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/develop' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: staging
+      url: http://localhost:4200
+    permissions:
+      contents: read
+      packages: read
+    env:
+      LINEAS_RETRASO_MAXIMO: ${{ vars.LINEAS_RETRASO_MAXIMO }}
+      LINEAS_TASA_FALLO: ${{ vars.LINEAS_TASA_FALLO }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/desplegar
+        with:
+          version: ${{ github.sha }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+  deploy-production:
+    needs: build-images
+    if: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:                  # GitHub pausa aquí hasta que el revisor apruebe
+      name: production
+      url: http://localhost:4200
+    permissions:
+      contents: read
+      packages: read
+    env:
+      LINEAS_RETRASO_MAXIMO: ${{ vars.LINEAS_RETRASO_MAXIMO }}
+      LINEAS_TASA_FALLO: ${{ vars.LINEAS_TASA_FALLO }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/desplegar
+        with:
+          version: ${{ github.ref_name }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+  rollback-production:
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: http://localhost:4200
+    permissions:
+      contents: read
+      packages: read
+    env:
+      LINEAS_RETRASO_MAXIMO: ${{ vars.LINEAS_RETRASO_MAXIMO }}
+      LINEAS_TASA_FALLO: ${{ vars.LINEAS_TASA_FALLO }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/desplegar
+        with:
+          version: ${{ inputs.version }}
+          token: ${{ secrets.GITHUB_TOKEN }}
