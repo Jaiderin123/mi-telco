@@ -1,0 +1,85 @@
+@use '../../styles/tokens' as t;
+
+// Los tokens viven en el :host de la página para que funcione igual en standalone y dentro del shell (guía 13 §7).
+:host {
+  @include t.mt-tokens;
+  display: block;
+  max-width: var(--mt-ancho-contenido);
+  margin-inline: auto;
+  font-family: var(--mt-fuente);
+  font-size: var(--mt-texto-m);
+  line-height: var(--mt-texto-m-alto);
+  color: var(--mt-tinta);
+}
+
+.saludo {
+  margin: 0;
+  font-size: var(--mt-texto-xl);
+  line-height: var(--mt-texto-xl-alto);
+  font-weight: 800;
+}
+
+.documento {
+  margin: var(--mt-esp-1) 0 var(--mt-esp-5);
+  font-size: var(--mt-texto-s);
+  line-height: var(--mt-texto-s-alto);
+  color: var(--mt-tinta-suave);
+}
+
+.aviso {
+  margin-bottom: var(--mt-esp-5);
+}
+
+.panel {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--mt-superficie);
+  border: var(--mt-borde);
+  border-radius: var(--mt-radio-panel);
+}
+
+.item {
+  padding: var(--mt-esp-5);
+
+  & + & {
+    border-top: var(--mt-borde);
+  }
+}
+
+.sin-lineas {
+  margin: 0;
+  color: var(--mt-tinta-suave);
+}
+
+.cargando {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mt-esp-3);
+}
+
+.cargando-texto {
+  margin: 0;
+  color: var(--mt-tinta-suave);
+}
+
+.boton {
+  min-height: 40px;
+  padding: 0 var(--mt-esp-4);
+  border: 0;
+  border-radius: var(--mt-radio-control);
+  background: var(--mt-primario);
+  color: var(--mt-superficie);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--mt-primario-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mt-foco);
+    outline-offset: 2px;
+  }
+}

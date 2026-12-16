@@ -1,0 +1,68 @@
+:host {
+  display: block;
+  max-width: 480px;
+}
+
+.medidor {
+  --color-nivel: var(--mt-primario);
+  display: grid;
+  grid-template-columns: repeat(20, 1fr);
+  gap: 3px;
+
+  &[data-nivel='advertencia'] {
+    --color-nivel: var(--mt-advertencia-medidor);
+  }
+
+  &[data-nivel='critico'] {
+    --color-nivel: var(--mt-critico);
+  }
+}
+
+.segmento {
+  height: 12px;
+  border-radius: 2px;
+  background: var(--mt-medidor-vacio);
+
+  // Llenado escalonado de izquierda a derecha: 20 segmentos repartidos en --mt-duracion (30 ms c/u).
+  &.lleno {
+    background: var(--color-nivel);
+    animation: llenar 150ms ease-out calc(var(--i) * var(--mt-duracion) / 20) backwards;
+  }
+}
+
+// En nivel crítico el último segmento lleno parpadea una vez al terminar el llenado (refuerzo por forma).
+.medidor[data-nivel='critico'] .segmento.ultimo.lleno {
+  animation:
+    llenar 150ms ease-out calc(var(--i) * var(--mt-duracion) / 20) backwards,
+    parpadear 500ms ease-in-out calc(var(--mt-duracion) + 150ms) 1;
+}
+
+.medidor.cargando {
+  animation: pulso 1.6s ease-in-out infinite;
+}
+
+@keyframes llenar {
+  from {
+    background: var(--mt-medidor-vacio);
+  }
+}
+
+@keyframes parpadear {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@keyframes pulso {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .segmento.lleno,
+  .medidor[data-nivel='critico'] .segmento.ultimo.lleno,
+  .medidor.cargando {
+    animation: none;
+  }
+}

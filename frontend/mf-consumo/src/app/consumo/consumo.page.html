@@ -1,0 +1,46 @@
+@let actual = estado();
+@switch (actual.tipo) {
+  @case ('cargando') {
+    <div class="cargando" role="status">
+      <p class="cargando-texto">{{ textos.cargando }}</p>
+      <app-medidor [cargando]="true" />
+    </div>
+  }
+  @case ('ok') {
+    @let datos = actual.datos;
+    <h1 class="saludo">{{ textos.saludo(datos.cliente.nombre) }}</h1>
+    <p class="documento">{{ textos.documento(datos.cliente.documentoEnmascarado) }}</p>
+
+    @if (!datos.consumoDisponible) {
+      <app-mensaje-estado
+        class="aviso"
+        tipo="advertencia"
+        [mensaje]="datos.mensaje ?? textos.noDisponible"
+      />
+    }
+
+    @if (datos.lineas.length > 0) {
+      <ul class="panel" [attr.aria-label]="textos.listaLineas">
+        @for (linea of datos.lineas; track linea.numero) {
+          <li class="item">
+            <app-fila-linea [linea]="linea" />
+          </li>
+        }
+      </ul>
+    } @else if (datos.consumoDisponible) {
+      <p class="sin-lineas">{{ textos.sinLineas }}</p>
+    }
+  }
+  @case ('no-encontrado') {
+    <app-mensaje-estado
+      tipo="error"
+      [comoTitulo]="true"
+      [mensaje]="textos.clienteNoEncontrado(actual.clienteId)"
+    />
+  }
+  @case ('error') {
+    <app-mensaje-estado tipo="error" [comoTitulo]="true" [mensaje]="textos.error">
+      <button type="button" class="boton" (click)="reintentar()">{{ textos.reintentar }}</button>
+    </app-mensaje-estado>
+  }
+}

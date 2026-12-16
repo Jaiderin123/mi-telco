@@ -1,0 +1,17 @@
+<div class="fila">
+  <span class="numero">{{ numero() }}</span>
+  @if (tieneDatos()) {
+    <span class="porcentaje" [attr.data-nivel]="nivel()">{{ porcentaje() }}</span>
+  }
+  <p class="descripcion">
+    <span class="etiqueta">{{ tipo() }}</span>
+    <span>{{ linea().plan }}</span>
+  </p>
+  @if (tieneDatos()) {
+    <app-medidor class="medidor" [porcentaje]="linea().porcentajeDatosUsados" />
+  } @else {
+    <p class="sin-datos">{{ textos.sinDatosIncluidos }}</p>
+  }
+  <span class="detalle">{{ datosUsados() }}</span>
+  <span class="detalle minutos">{{ minutos() }}</span>
+</div>
