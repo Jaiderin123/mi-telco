@@ -56,10 +56,54 @@ jobs:
       - run: npx ng test --watch=false
       - run: npx ng build
 
+  # Pruebas de punta a punta (Playwright) contra el entorno completo levantado con las imágenes de este commit
+  e2e:
+    name: e2e
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      E2E_COMPOSE_FILE: docker-compose.yml   # imágenes construidas aquí, no las publicadas
+      COMPOSE_FILE: docker-compose.yml
+      LINEAS_RETRASO_MAXIMO: 0s              # ms-lineas determinista (las pruebas de resiliencia lo cambian y lo restauran)
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      - name: Construir y levantar el entorno
+        run: docker compose up -d --build --wait --wait-timeout 300
+      - name: Instalar dependencias y Chromium
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Comprobar tipos
+        working-directory: e2e
+        run: npm run typecheck
+      - name: Ejecutar las pruebas
+        working-directory: e2e
+        run: npm test
+      - name: Registros de los contenedores (solo si algo falló)
+        if: failure()
+        run: docker compose ps -a && docker compose logs --no-color --tail 100
+      - name: Publicar el reporte de Playwright
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: reporte-e2e
+          path: e2e/playwright-report/
+          retention-days: 14
+      - name: Apagar el entorno
+        if: always()
+        run: docker compose down -v
+
   # Único check que se marca como obligatorio en las ramas protegidas: resume el resultado de todos los jobs
   ci:
     name: ci
-    needs: [backend, frontend]
+    needs: [backend, frontend, e2e]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:
@@ -67,5 +111,7 @@ jobs:
         run: |
           echo "backend: ${{ needs.backend.result }}"
           echo "frontend: ${{ needs.frontend.result }}"
+          echo "e2e: ${{ needs.e2e.result }}"
           test "${{ needs.backend.result }}" = "success"
           test "${{ needs.frontend.result }}" = "success"
+          test "${{ needs.e2e.result }}" = "success"
