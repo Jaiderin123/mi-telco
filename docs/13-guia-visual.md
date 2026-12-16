@@ -103,12 +103,14 @@ Documento ****9632                                 ← --mt-texto-s, --mt-tinta-
 │ 987 654 321                                                    46.3 %     │ ← número (l, 600)  · cifra (800)
 │ Postpago · Postpago Ilimitado 69.90                                        │ ← etiqueta + plan (s, suave)
 │ ▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯                                                     │ ← medidor 20 segmentos
-│ 18.5 GB de 40 GB usados                                       320 min     │ ← (s, suave)
+│ 18.5 GB de 40.0 GB usados                                     320 min     │ ← (s, suave)
 ├───────────────────────────────────────────────────────────────────────────┤ ← divisor entre líneas
 │ 912 345 678                                                    70.0 %     │
 │ …                                                                          │
 └───────────────────────────────────────────────────────────────────────────┘
 ```
+
+> Formato de cifras (spec §6.2): GB y porcentaje siempre con 1 decimal y punto (`40.0 GB`, `46.3 %`); minutos enteros.
 
 ### 4.1 Lista de líneas
 

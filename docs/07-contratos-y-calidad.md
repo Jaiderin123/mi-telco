@@ -116,20 +116,26 @@ Tareas que agrega el plugin:
 > (p. ej. renombrar `nombre`), `contractTest` falla.
 
 ```java
-// Clase base: levanta el controller con un caso de uso falso (sin servidor real)
+// src/contractTest/java/com/mitelco/msclientes/ContractBaseTest.java
+// Contexto web real (@WebMvcTest): así el contrato verifica también el @RestControllerAdvice, los mensajes de
+// messages.properties y la validación del id (400). El caso de uso se reemplaza por un fake/mock.
+@WebMvcTest(ClienteController.class)
+@Import({ /* config del advice, ProblemDetailFactory, properties necesarias */ })
 public abstract class ContractBaseTest {
+    @Autowired MockMvc mockMvc;
+    @MockitoBean ObtenerClienteUseCase obtenerCliente;   // Boot 4: @MockitoBean (no @MockBean)
+
     @BeforeEach
     void setup() {
-        ObtenerClienteUseCase fake = id -> switch (id) {
-            case "1" -> new Cliente("1", "Ana Quispe", "45879632", "ana.quispe@mitelco.dev");
-            default  -> throw new ClienteNoEncontradoException(id);
-        };
-        RestAssuredMockMvc.standaloneSetup(
-            MockMvcBuilders.standaloneSetup(new ClienteController(fake))
-                           .setControllerAdvice(new GlobalExceptionHandler()));
+        given(obtenerCliente.obtener("1")).willReturn(
+            new Cliente("1", "Ana Quispe", "45879632", "ana.quispe@mitelco.dev"));
+        given(obtenerCliente.obtener("99")).willThrow(new ClienteNoEncontradoException("99"));
+        RestAssuredMockMvc.mockMvc(mockMvc);
     }
 }
 ```
+
+> Contratos del productor (spec §8): **200** (id `1`), **404** (id `99`) y **400** (id `abc`).
 
 ### Consumidor (`bff-consumo`)
 
