@@ -120,7 +120,7 @@ flowchart LR
 | **Imágenes** | `ghcr.io/jaiderin123/mi-telco-ms-clientes`, `-ms-lineas`, `-bff-consumo` (y `-shell`, `-mf-consumo` servidas con nginx). Tags: SHA del commit + `develop` o `vX.Y.Z` |
 | **Ambientes de GitHub** | `staging` (sin aprobación, solo desde `develop`) y `production` (**required reviewer**: tú; solo tags `v*`) |
 | **Configuración por ambiente** | Variables del *environment* (p. ej. `APP_ENV`, retraso máximo de ms-lineas) → igual que Parameter Store en AWS |
-| **Deploy** | `docker compose -f docker-compose.prod.yml pull && up -d` con las imágenes del tag (no se recompila: **se despliega exactamente lo que se probó**) |
+| **Deploy** | `docker-compose.prod.yml` (solo cambia `build` por `image`) sobre el compose base: `VERSION=<tag> docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --no-build --wait` (no se recompila: **se despliega exactamente lo que se probó**). Los pasos están en la acción compuesta `.github/actions/desplegar` |
 | **Smoke tests** | Script `scripts/smoke-test.sh`: health de los 3 servicios, `GET /bff/consumo/1` = 200, apagar `ms-lineas` → `consumoDisponible:false` en ≤ 3 s, shell sirve `/` y el remote sirve `remoteEntry.json` |
 | **Rollback (demo)** | Re-ejecutar el job de deploy con el tag anterior (`workflow_dispatch` con input `version`) |
 
@@ -146,8 +146,10 @@ deploy-production:
 > staging a producción con aprobación manual; después de cada deploy corren smoke tests. En AWS cambiaría el destino
 > (ECS en vez del runner), pero el flujo sería el mismo.
 
-> Estado: diseñado. Se implementa y ejecuta en el **paso 10**, cuando exista código que construir. Antes no hay nada
-> que el pipeline pueda compilar ni desplegar.
+> **Estado: implementado** en `.github/workflows/ci.yml` (CI, reutilizable con `workflow_call`) y `.github/workflows/cd.yml`
+> (imágenes en GHCR, `deploy-staging` en push a `develop`, `deploy-production` en tags `v*` con aprobación y
+> `rollback-production` con `workflow_dispatch`). Para el rollback, ejecutar el workflow **sobre un tag `v*`** (el environment
+> `production` solo admite tags) e indicar en `version` la versión ya publicada que se quiere restaurar.
 
 ## 3. Observabilidad
 
