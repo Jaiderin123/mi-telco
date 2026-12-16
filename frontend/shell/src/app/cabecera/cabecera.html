@@ -1,0 +1,18 @@
+<header class="cabecera">
+  <div class="contenido">
+    <a class="marca" [routerLink]="rutaInicio" queryParamsHandling="preserve">{{ textos.marca }}</a>
+    <nav class="nav" [attr.aria-label]="textos.navegacion.etiqueta">
+      @for (item of items; track item.ruta) {
+        <a
+          class="enlace"
+          [routerLink]="item.ruta"
+          queryParamsHandling="preserve"
+          routerLinkActive="activo"
+          ariaCurrentWhenActive="page"
+          >{{ item.texto }}</a
+        >
+      }
+    </nav>
+    <app-selector-cliente class="selector" />
+  </div>
+</header>

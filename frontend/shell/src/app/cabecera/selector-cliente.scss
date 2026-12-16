@@ -1,0 +1,51 @@
+:host {
+  display: flex;
+  align-items: center;
+  gap: var(--mt-esp-2);
+}
+
+.etiqueta {
+  font-size: var(--mt-texto-s);
+  line-height: 1.45;
+  color: var(--mt-tinta-suave);
+}
+
+.campo {
+  position: relative;
+  display: inline-flex;
+
+  // Flecha propia del selector, dibujada con bordes para no usar colores literales.
+  &::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: var(--mt-esp-3);
+    width: 7px;
+    height: 7px;
+    border-right: 2px solid var(--mt-tinta-suave);
+    border-bottom: 2px solid var(--mt-tinta-suave);
+    transform: translateY(-70%) rotate(45deg);
+    pointer-events: none;
+  }
+}
+
+.control {
+  min-height: 40px;
+  padding: 0 var(--mt-esp-6) 0 var(--mt-esp-3);
+  border: var(--mt-borde);
+  border-radius: var(--mt-radio-control);
+  background: var(--mt-superficie);
+  color: var(--mt-tinta);
+  font: inherit;
+  font-size: var(--mt-texto-s);
+  appearance: none;
+  cursor: pointer;
+}
+
+@media (max-width: 639.98px) {
+  :host {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: var(--mt-esp-1);
+  }
+}

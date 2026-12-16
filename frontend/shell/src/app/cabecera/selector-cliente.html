@@ -1,0 +1,10 @@
+<label class="etiqueta" for="selector-cliente">{{ textos.etiqueta }}</label>
+<span class="campo">
+  <select id="selector-cliente" class="control" (change)="seleccionar($any($event.target).value)">
+    @for (cliente of clientes; track cliente.id) {
+      <option [value]="cliente.id" [selected]="cliente.id === clienteActual()">
+        {{ cliente.id }} · {{ cliente.nombre }}
+      </option>
+    }
+  </select>
+</span>
